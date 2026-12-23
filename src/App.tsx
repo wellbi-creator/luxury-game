@@ -1,37 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, call, isDemo, tg, type State } from './api'
+import { call, isDemo, tg, type State } from './api'
 import { Daily } from './Daily'
-import { Icon, Lux, type IconName } from './icons'
-
+import { Icon, Lux } from './icons'
+import { Game } from './Game'
+import { errorText } from './game-api'
+import './styles.css'
 type Tab = 'home' | 'modes' | 'tasks' | 'rating' | 'profile'
-
-const TABS: [Tab, string, IconName][] = [
-  ['home', 'Главная', 'home'], ['modes', 'Режимы', 'modes'], ['tasks', 'Задания', 'tasks'],
-  ['rating', 'Рейтинг', 'rating'], ['profile', 'Профиль', 'profile'],
-]
-
-const ERRORS: Record<string, string> = {
-  bot_token_missing: 'Игра ещё не подключена к боту.',
-  unauthorized: 'Не удалось подтвердить вход. Закройте игру и откройте снова из Telegram.',
-  banned: 'Аккаунт заблокирован.',
-  network: 'Нет связи с сервером.',
+const TABS: [Tab, string, 'home' | 'modes' | 'tasks' | 'rating' | 'profile'][] =
+  [
+    ['home', 'Главная', 'home'],
+    ['modes', 'Режимы', 'modes'],
+    ['tasks', 'Задания', 'tasks'],
+    ['rating', 'Рейтинг', 'rating'],
+    ['profile', 'Профиль', 'profile'],
+  ]
+const reasons: Record<string, string> = {
+  daily_login: 'Ежедневная награда',
+  level_up: 'Новый уровень',
+  wheel: 'Колесо удачи',
 }
-
-const REASONS: Record<string, string> = { daily_login: 'Ежедневная награда', level_up: 'Новый уровень' }
-
-const MODES: [string, string, number][] = [
-  ['Кейсы', 'Коллекционные предметы', 4],
-  ['Рулетка, монетка, множитель, угадай карту', 'Быстрые мини-игры', 5],
-  ['Дурак, LUX CARDS, блэкджек', 'Карточные игры и комнаты', 6],
-]
-
 export function App() {
-  const [state, setState] = useState<State | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('home')
-  const [busy, setBusy] = useState(false)
-  const [modal, setModal] = useState(false)
-
+  const [state, setState] = useState<State | null>(null),
+    [error, setError] = useState<string | null>(null),
+    [tab, setTab] = useState<Tab>('home'),
+    [busy, setBusy] = useState(false),
+    [modal, setModal] = useState(false),
+    [wheelPrompt, setWheelPrompt] = useState(false)
   const run = useCallback(async (action: 'state' | 'claim_daily') => {
     setBusy(true)
     setError(null)
@@ -39,128 +33,467 @@ export function App() {
       const next = await call(action)
       setState(next)
       if (action === 'state' && !next.daily.claimedToday) setModal(true)
-      if (next.claimed) tg?.HapticFeedback?.notificationOccurred('success')
+      if (next.claimed) {
+        tg?.HapticFeedback?.notificationOccurred('success')
+        setModal(false)
+        setWheelPrompt(true)
+      }
     } catch (e) {
-      setError(ERRORS[e instanceof ApiError ? e.code : ''] ?? 'Ошибка сервера. Попробуйте ещё раз.')
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }
   }, [])
-
   useEffect(() => {
     tg?.ready()
     tg?.expand()
-    tg?.setHeaderColor?.('#0b0b0d')
+    tg?.setHeaderColor?.('#101012')
     tg?.setBackgroundColor?.('#0b0b0d')
     void run('state')
-    // при возврате в приложение обновляем данные: мог начаться новый игровой день
-    const onVisible = () => { if (!document.hidden) void run('state') }
+    const onVisible = () => {
+      if (!document.hidden) void run('state')
+    }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [run])
-
-  if (!state) {
+  const updateState = useCallback((s: State) => {
+    setState(s)
+  }, [])
+  useEffect(() => {
+    const back = () => setTab('home')
+    if (tab === 'home') tg?.BackButton?.hide()
+    else tg?.BackButton?.show()
+    tg?.BackButton?.onClick(back)
+    return () => {
+      tg?.BackButton?.offClick(back)
+      tg?.BackButton?.hide()
+    }
+  }, [tab])
+  if (!state)
     return (
       <main className="splash">
+        <div className="splash-logo">L</div>
         <h1 className="logo">LUXURY</h1>
         {error ? (
           <>
             <p role="alert">{error}</p>
-            <button className="gold" disabled={busy} onClick={() => run('state')}>Повторить</button>
+            <button
+              className="primary-btn"
+              disabled={busy}
+              onClick={() => void run('state')}
+            >
+              Повторить
+            </button>
           </>
-        ) : <div className="loader" aria-label="Загрузка" />}
+        ) : (
+          <div className="loader" aria-label="Загрузка" />
+        )}
       </main>
     )
+  const { player, daily, history } = state,
+    avatar = player.photoUrl ? (
+      <img className="avatar" src={player.photoUrl} alt="" />
+    ) : (
+      <div className="avatar">{player.firstName.slice(0, 1)}</div>
+    )
+  const go = (t: Tab) => {
+    setTab(t)
+    tg?.HapticFeedback?.selectionChanged()
   }
-
-  const { player, daily, history } = state
-  const claim = () => run('claim_daily')
-  const avatar = player.photoUrl
-    ? <img className="avatar" src={player.photoUrl} alt="" />
-    : <div className="avatar">{player.firstName.slice(0, 1)}</div>
-
   return (
     <>
-      <main>
-        {isDemo && <p className="demo">Демо-режим: данные не сохраняются</p>}
-        {error && <p className="demo" role="alert">{error}</p>}
-        <header>
-          {avatar}
-          <div className="who">
-            <b>{player.firstName}</b>
-            <span className="muted">{player.publicId}</span>
+      <main className="app-shell">
+        {isDemo && (
+          <div className="demo">
+            <span />
+            Демо-просмотр · игровой сервер доступен в Telegram
           </div>
-          <div className="balance"><Lux /><b>{player.lux.toLocaleString('ru-RU')}</b></div>
-        </header>
-
-        {tab === 'home' && (
-          <>
-            <section className="card hero">
-              <div className="row"><h2>Уровень {player.level}</h2><span className="muted">{player.xp} / {player.xpNext} XP</span></div>
-              <div className="bar"><i style={{ width: `${Math.min(100, (player.xp / player.xpNext) * 100)}%` }} /></div>
-              <div className="row"><span className="muted">Рейтинг</span><b>{player.rating}</b></div>
-            </section>
-            <section className="card">
-              <h2>Ежедневная награда</h2>
-              <Daily daily={daily} busy={busy} onClaim={claim} />
-            </section>
-            <section>
-              <h2>Игровые режимы</h2>
-              {MODES.map(([title, sub, stage]) => <Soon key={title} title={title} sub={sub} stage={stage} />)}
-            </section>
-          </>
         )}
-        {tab === 'modes' && <section><h2>Режимы</h2>{MODES.map(([title, sub, stage]) => <Soon key={title} title={title} sub={sub} stage={stage} />)}</section>}
-        {tab === 'tasks' && <section><h2>Задания</h2><Soon title="Задания и достижения" sub="Ежедневные, еженедельные и особые" stage={7} /></section>}
-        {tab === 'rating' && <section><h2>Рейтинг</h2><Soon title="Таблицы лидеров" sub={`Ваш стартовый рейтинг: ${player.rating}`} stage={8} /></section>}
-        {tab === 'profile' && (
+        {error && (
+          <div className="inline-error" role="alert">
+            {error}
+          </div>
+        )}
+        {tab === 'modes' ? (
+          <Game onBack={() => go('home')} onState={updateState} />
+        ) : (
           <>
-            <section className="card">
-              <h2>LUXURY ID</h2>
-              <div className="row"><span className="muted">Номер</span><b>{player.publicId}</b></div>
-              {player.username && <div className="row"><span className="muted">Telegram</span><b>@{player.username}</b></div>}
-              <div className="row"><span className="muted">Уровень</span><b>{player.level}</b></div>
-              <div className="row"><span className="muted">В игре с</span><b>{new Date(player.createdAt).toLocaleDateString('ru-RU')}</b></div>
-            </section>
-            <section className="card">
-              <h2>История LUX</h2>
-              {history.length === 0 && <p className="muted">Пока нет операций. Заберите награду на главной.</p>}
-              {history.map((h, i) => (
-                <div className="row" key={i}>
-                  <span>{REASONS[h.reason] ?? h.reason}<small className="muted">{new Date(h.at).toLocaleString('ru-RU')}</small></span>
-                  <b className="plus">{h.amount > 0 ? '+' : ''}{h.amount}</b>
+            <header className="topbar">
+              {avatar}
+              <div className="who">
+                <b>{player.firstName}</b>
+                <span>{player.publicId}</span>
+              </div>
+              <button className="balance-pill" onClick={() => go('profile')}>
+                <Lux />
+                <b>{player.lux.toLocaleString('ru-RU')}</b>
+                <i>↗</i>
+              </button>
+            </header>
+            {tab === 'home' && (
+              <div className="home-view">
+                <div className="home-kicker">
+                  <span>
+                    {new Date()
+                      .toLocaleDateString('ru-RU', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                      })
+                      .toUpperCase()}
+                  </span>
+                  <span className="online-pill">
+                    <i /> ONLINE
+                  </span>
                 </div>
-              ))}
-            </section>
+                <section className="home-hero">
+                  <div className="home-hero-copy">
+                    <span className="eyebrow">ТВОЯ ИГРА · ТВОИ ПРАВИЛА</span>
+                    <h1>
+                      Добро пожаловать
+                      <br />в <em>LUXURY</em>
+                    </h1>
+                    <p>Место, где коллекция становится историей.</p>
+                    <button className="hero-cta" onClick={() => go('modes')}>
+                      В игровой зал <b>↗</b>
+                    </button>
+                  </div>
+                  <div className="hero-art">
+                    <div className="hero-disc">
+                      <div className="hero-diamond">L</div>
+                    </div>
+                    <i className="hero-spark spark-a">✧</i>
+                    <i className="hero-spark spark-b">✦</i>
+                    <span className="hero-orbit" />
+                  </div>
+                  <div className="hero-bottom">
+                    <span>EST. LUXURY CLUB</span>
+                    <span>NO. {player.publicId.replace('LX-', '')}</span>
+                  </div>
+                </section>
+                <section className="level-card">
+                  <div className="level-top">
+                    <div className="level-medal">
+                      <span>LVL</span>
+                      <b>{String(player.level).padStart(2, '0')}</b>
+                    </div>
+                    <div className="level-copy">
+                      <span className="eyebrow">ТВОЙ ПРОГРЕСС</span>
+                      <h2>Каждый уровень — новый статус.</h2>
+                      <span className="level-xp">
+                        {player.xp} <i>/ {player.xpNext} XP</i>
+                      </span>
+                    </div>
+                    <span className="level-percent">
+                      {Math.floor((player.xp / player.xpNext) * 100)}%
+                    </span>
+                  </div>
+                  <div className="progress-track">
+                    <i
+                      style={{
+                        width: `${Math.min(100, (player.xp / player.xpNext) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="level-foot">
+                    <span>ДО УРОВНЯ {player.level + 1}</span>
+                    <b>{Math.max(0, player.xpNext - player.xp)} XP</b>
+                  </div>
+                </section>
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">ТВОЙ РИТУАЛ</span>
+                    <h2>Забери момент</h2>
+                  </div>
+                  <button className="text-link" onClick={() => go('modes')}>
+                    Все режимы ↗
+                  </button>
+                </div>
+                <section className="daily-home">
+                  <div className="daily-home-head">
+                    <div className="daily-orb">
+                      <Lux size={25} />
+                    </div>
+                    <div>
+                      <span className="eyebrow">ЕЖЕДНЕВНАЯ НАГРАДА</span>
+                      <h3>Серия продолжается</h3>
+                    </div>
+                    <div className="streak-count">
+                      <b>{daily.streak}</b>
+                      <span>ДНЕЙ</span>
+                    </div>
+                  </div>
+                  <div className="daily-mini-days">
+                    {daily.rewards.map((r, i) => (
+                      <div
+                        key={i}
+                        className={`daily-mini-day ${i + 1 < daily.day || (daily.claimedToday && i + 1 === daily.day) ? 'done' : i + 1 === daily.day ? 'current' : ''}`}
+                      >
+                        <span>Д{i + 1}</span>
+                        <b>{r}</b>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="daily-footer">
+                    <span>
+                      {daily.claimedToday
+                        ? 'Новая награда скоро'
+                        : 'Один шаг ближе к награде'}
+                    </span>
+                    <button
+                      disabled={busy || daily.claimedToday}
+                      onClick={() =>
+                        daily.claimedToday
+                          ? setWheelPrompt(true)
+                          : void run('claim_daily')
+                      }
+                    >
+                      {daily.claimedToday
+                        ? 'ПОЛУЧЕНО'
+                        : busy
+                          ? 'ПОЛУЧАЕМ…'
+                          : `ЗАБРАТЬ ${daily.rewards[daily.day - 1]} LUX`}
+                    </button>
+                  </div>
+                </section>
+                <div className="quick-grid">
+                  <button className="quick-card" onClick={() => go('modes')}>
+                    <div className="quick-icon">♢</div>
+                    <span className="eyebrow">ОТКРОЙ СВОЙ МОМЕНТ</span>
+                    <b>Войти в игру</b>
+                    <i>↗</i>
+                  </button>
+                  <button
+                    className="quick-card collection-quick"
+                    onClick={() => go('modes')}
+                  >
+                    <div className="quick-icon">✧</div>
+                    <span className="eyebrow">СОБИРАЙ РЕДКОЕ</span>
+                    <b>Найти трофей</b>
+                    <i>↗</i>
+                  </button>
+                </div>
+                <section className="activity-card">
+                  <div className="section-heading">
+                    <div>
+                      <span className="eyebrow">ТВОЯ ИСТОРИЯ</span>
+                      <h2>Последние события</h2>
+                    </div>
+                  </div>
+                  {history.length ? (
+                    history.slice(0, 3).map((h, i) => (
+                      <div className="activity-row" key={i}>
+                        <span className="activity-mark">✦</span>
+                        <div>
+                          <b>{reasons[h.reason] ?? h.reason}</b>
+                          <span>{new Date(h.at).toLocaleString('ru-RU')}</span>
+                        </div>
+                        <strong className={h.amount > 0 ? 'plus' : ''}>
+                          {h.amount > 0 ? '+' : ''}
+                          {h.amount}
+                          {h.amount !== 0 ? ' LUX' : ''}
+                        </strong>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="activity-empty">
+                      <span>◈</span>
+                      <p>Твоя история начнётся с первого шага.</p>
+                    </div>
+                  )}
+                </section>
+                <div className="home-signature">
+                  <span>LUXURY</span>
+                  <i>BUILT FOR PLAYERS</i>
+                  <span>2026</span>
+                </div>
+              </div>
+            )}
+            {tab === 'tasks' && (
+              <section className="coming-section">
+                <div className="coming-art">✧</div>
+                <span className="eyebrow">QUESTS · IN PROGRESS</span>
+                <h2>
+                  Твоя следующая цель
+                  <br />
+                  уже близко.
+                </h2>
+                <p>
+                  Задания, достижения и сезонные цели появятся здесь. Ежедневная
+                  награда уже работает — забери её на главной.
+                </p>
+                <button className="outline-btn" onClick={() => go('home')}>
+                  На главную ↗
+                </button>
+                <div className="coming-stamp">
+                  COMING
+                  <br />
+                  SOON
+                </div>
+              </section>
+            )}
+            {tab === 'rating' && (
+              <section className="coming-section rating-coming">
+                <div className="coming-art">♛</div>
+                <span className="eyebrow">LEADERBOARD · IN DEVELOPMENT</span>
+                <h2>
+                  Твоё имя.
+                  <br />
+                  На вершине.
+                </h2>
+                <p>
+                  Таблицы лидеров и еженедельные турниры появятся после
+                  серверного внедрения матчей и утверждения правил рейтинга.
+                </p>
+                <div className="rating-preview">
+                  <div>
+                    <span>ТВОЙ РЕЙТИНГ</span>
+                    <b>{player.rating}</b>
+                  </div>
+                  <i>Обновится вместе с рейтингованными PvP-матчами</i>
+                </div>
+              </section>
+            )}
+            {tab === 'profile' && (
+              <section className="profile-view">
+                <div className="profile-cover">
+                  <div className="profile-avatar-wrap">
+                    {avatar}
+                    <span className="level-dot">{player.level}</span>
+                  </div>
+                  <span className="profile-badge">
+                    MEMBER · {player.publicId}
+                  </span>
+                  <h1>{player.firstName}</h1>
+                  {player.username && <p>@{player.username}</p>}
+                  <div className="profile-idline">
+                    <span>LUXURY ID</span>
+                    <b>{player.publicId}</b>
+                  </div>
+                  <div className="profile-watermark">L</div>
+                </div>
+                <div className="profile-stats">
+                  <div>
+                    <b>{player.rating}</b>
+                    <span>РЕЙТИНГ</span>
+                  </div>
+                  <div>
+                    <b>{player.level}</b>
+                    <span>УРОВЕНЬ</span>
+                  </div>
+                  <div>
+                    <b>{player.xp}</b>
+                    <span>ОПЫТ XP</span>
+                  </div>
+                </div>
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">ТВОЯ ЭКОНОМИКА</span>
+                    <h2>История LUX</h2>
+                  </div>
+                </div>
+                <div className="ledger-card">
+                  {history.length ? (
+                    history.map((h, i) => (
+                      <div className="activity-row" key={i}>
+                        <span className="activity-mark">◈</span>
+                        <div>
+                          <b>{reasons[h.reason] ?? h.reason}</b>
+                          <span>{new Date(h.at).toLocaleString('ru-RU')}</span>
+                        </div>
+                        <strong className={h.amount > 0 ? 'plus' : ''}>
+                          {h.amount > 0 ? '+' : ''}
+                          {h.amount}
+                        </strong>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="activity-empty">
+                      <span>◈</span>
+                      <p>Операции с LUX появятся здесь.</p>
+                    </div>
+                  )}
+                </div>
+                <div className="glass-note">
+                  <i>◈</i>
+                  <span>
+                    LUX — виртуальная игровая валюта. Нет покупок, денежных
+                    ставок, вывода или обмена на реальные деньги.
+                  </span>
+                </div>
+              </section>
+            )}
           </>
         )}
       </main>
-
-      <nav>
+      <nav className="bottom-nav">
         {TABS.map(([id, label, icon]) => (
-          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined}
-            onClick={() => { setTab(id); tg?.HapticFeedback?.selectionChanged() }}>
-            <Icon name={icon} />{label}
+          <button
+            key={id}
+            className={tab === id ? 'on' : ''}
+            aria-current={tab === id ? 'page' : undefined}
+            onClick={() => go(id)}
+          >
+            <Icon name={icon} />
+            <span>{label}</span>
+            {tab === id && <i />}
           </button>
         ))}
       </nav>
-
       {modal && (
-        <div className="veil" onClick={() => setModal(false)}>
-          <div className="modal card" role="dialog" aria-modal="true" aria-label="Ежедневная награда" onClick={(e) => e.stopPropagation()}>
-            <h2>Ежедневная награда</h2>
-            <Daily daily={daily} busy={busy} onClaim={claim} />
-            <button className="ghost" onClick={() => setModal(false)}>{daily.claimedToday ? 'Отлично' : 'Позже'}</button>
+        <div className="glass-overlay" onClick={() => setModal(false)}>
+          <div
+            className="glass-modal daily-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button className="modal-close" onClick={() => setModal(false)}>
+              ×
+            </button>
+            <div className="modal-orb">
+              <Lux size={32} />
+            </div>
+            <span className="eyebrow">DAY {daily.day} · DAILY REWARD</span>
+            <h2>
+              Твой день начинается
+              <br />с хорошего.
+            </h2>
+            <p>Один вход. Один приз. Серверное время.</p>
+            <Daily
+              daily={daily}
+              busy={busy}
+              onClaim={() => void run('claim_daily')}
+            />
           </div>
+        </div>
+      )}
+      {wheelPrompt && daily.claimedToday && (
+        <div
+          className="toast-pop"
+          onClick={() => {
+            setWheelPrompt(false)
+            go('modes')
+          }}
+        >
+          <div className="toast-coin">
+            <Lux />
+          </div>
+          <div>
+            <span className="eyebrow">DAILY БОНУС · ДОСТУПЕН</span>
+            <b>Сегодня можно испытать удачу</b>
+            <span>Открой Колесо удачи в игровом зале ↗</span>
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setWheelPrompt(false)
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
     </>
   )
 }
-
-const Soon = ({ title, sub, stage }: { title: string; sub: string; stage: number }) => (
-  <div className="card soon">
-    <div><b>{title}</b><span className="muted">{sub}</span></div>
-    <em>этап {stage}</em>
-  </div>
-)

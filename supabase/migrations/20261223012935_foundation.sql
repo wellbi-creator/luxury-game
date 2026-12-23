@@ -1,6 +1,3 @@
--- LUXURY, этап 1: игроки, баланс LUX, опыт, уровни, ежедневная награда.
--- Все таблицы закрыты для клиента: доступ только у серверной функции (service_role).
-
 create table public.app_config (
   key        text primary key,
   value      jsonb not null,
@@ -85,7 +82,6 @@ language sql stable set search_path = '' as $$
   select (now() at time zone (public.cfg('game')->>'timezone'))::date
 $$;
 
--- Единственный способ изменить баланс. Повтор с тем же ключом ничего не делает.
 create function public.apply_lux(p_player uuid, p_amount bigint, p_reason text, p_key text) returns boolean
 language plpgsql set search_path = '' as $$
 declare v_before bigint;
@@ -102,7 +98,6 @@ begin
   return true;
 end $$;
 
--- Начисление XP, повышение уровней и награда 50 + 10 * L за каждый новый уровень.
 create function public.grant_xp(p_player uuid, p_amount integer, p_reason text, p_key text) returns boolean
 language plpgsql set search_path = '' as $$
 declare
@@ -163,7 +158,6 @@ begin
     v_claimed := c.game_day = v_today;
     if c.game_day >= v_today - 1 then v_streak := c.streak; end if;
   end if;
-  -- какой день серии показывать: полученный сегодня или следующий доступный
   v_day := case when v_claimed then c.series_day else (v_streak % v_len) + 1 end;
   return jsonb_build_object(
     'player', jsonb_build_object(
@@ -193,7 +187,6 @@ declare
   v_lux integer;
   v_xp integer := (public.cfg('xp')->>'daily_login')::int;
 begin
-  -- блокировка строки игрока не даёт двум запросам получить награду одновременно
   perform 1 from public.players where id = p_player for update;
   if not found then raise exception 'player_not_found'; end if;
   v_today := public.game_day();
