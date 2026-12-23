@@ -3,6 +3,15 @@ import type { State } from './api'
 import { Icon, Lux } from './icons'
 import { Art, rarityColors } from './Art'
 import {
+  CaseReel,
+  makeReel,
+  MultiplierChart,
+  PrizeWheel,
+  wheelColor,
+  wheelLabel,
+  wheelTarget,
+} from './GameMotion'
+import {
   gameApi,
   requestId,
   clearRequest,
@@ -143,36 +152,54 @@ function MiniScene({
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(''),
     [help, setHelp] = useState(false),
-    [clock, setClock] = useState(Date.now())
+    [clock, setClock] = useState(0)
   const activeRef = useRef(false)
+  const pollingRef = useRef(false)
+  const command = useRef(0)
+  const clockOrigin = useRef(0)
   const [currentMini, setCurrentMini] = useState(mini)
+  const acceptRound = useCallback((next: Round | null) => {
+    const now = performance.now()
+    clockOrigin.current = now - Math.max(0, next?.elapsedMs ?? 0)
+    setClock(now)
+    setRound(next)
+  }, [])
   useEffect(() => {
     setCurrentMini(mini)
-    setRound(mini?.active ?? null)
+    acceptRound(mini?.active ?? null)
     setChoice('')
     setErr('')
-  }, [screen, mini])
+  }, [screen, mini, acceptRound])
   useEffect(() => {
     if (screen !== 'multiplier' || !round?.active) return
-    const t = window.setInterval(() => setClock(Date.now()), 80)
-    return () => clearInterval(t)
+    let frame = 0
+    let previous = 0
+    const tick = (now: number) => {
+      if (now - previous >= 30) {
+        previous = now
+        setClock(now)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
   }, [screen, round?.active, round?.id])
   const game = screen as Game
   const gameChoices = game === 'multiplier' ? [] : choices[game]
-  const elapsed = round?.active ? Math.max(0, clock - Date.parse(round.at)) : 0
+  const growth = Math.max(0.001, round?.growth ?? 0.12)
+  const elapsed = round?.active
+    ? Math.max(0, clock - clockOrigin.current)
+    : (Math.log(Math.max(1, Number(round?.result) / 100 || 1)) / growth) * 1000
   const mult = round?.active
-    ? Math.min(
-        (round.limit ?? 3000) / 100,
-        Math.exp((elapsed / 1000) * (round.growth ?? 0.12)),
-      )
-    : 1
+    ? Math.min(30, Math.floor(100 * Math.exp((elapsed / 1000) * growth)) / 100)
+    : Math.max(1, Number(round?.result) / 100 || 1)
   const sync = useCallback(
     (response: { round: Round; mini: Mini; state: State }) => {
-      setRound(response.round)
+      acceptRound(response.round)
       setCurrentMini(response.mini)
       onState(response.state)
     },
-    [onState],
+    [onState, acceptRound],
   )
   const doPlay = async () => {
     if (!choice || busy || activeRef.current || !currentMini || isDemo) return
@@ -198,7 +225,7 @@ function MiniScene({
     try {
       const v = await gameApi.start(requestId('mult-start'))
       sync(v)
-      if (!v.round.active) clearRequest('mult-start')
+      clearRequest('mult-start')
     } catch (e) {
       setErr(errorText(e))
     } finally {
@@ -206,15 +233,14 @@ function MiniScene({
       setBusy(false)
     }
   }
-  const update = async (stop: boolean) => {
-    if (!round || busy || !round.active || activeRef.current) return
+  const stop = async () => {
+    if (!round?.active || activeRef.current) return
     activeRef.current = true
+    command.current++
     setBusy(true)
     setErr('')
     try {
-      const v = stop
-        ? await gameApi.stop(round.id)
-        : await gameApi.check(round.id)
+      const v = await gameApi.stop(round.id)
       sync(v)
       if (!v.round.active) clearRequest('mult-start')
     } catch (e) {
@@ -226,15 +252,31 @@ function MiniScene({
   }
   useEffect(() => {
     if (screen !== 'multiplier' || !round?.active) return
+    const roundId = round.id
     let dead = false
-    const t = window.setInterval(() => {
-      if (!activeRef.current && !dead) void update(false)
-    }, 2000)
+    const t = window.setInterval(async () => {
+      if (activeRef.current || pollingRef.current) return
+      pollingRef.current = true
+      const seq = command.current
+      try {
+        const v = await gameApi.check(roundId)
+        if (dead || seq !== command.current) return
+        if (!v.round.active) {
+          sync(v)
+          clearRequest('mult-start')
+        }
+        setErr('')
+      } catch (e) {
+        if (!dead && seq === command.current) setErr(errorText(e))
+      } finally {
+        pollingRef.current = false
+      }
+    }, 750)
     return () => {
       dead = true
       clearInterval(t)
     }
-  }, [screen, round?.active, round?.id])
+  }, [screen, round?.active, round?.id, sync])
   const rules: Record<string, string[]> = {
     roulette: [
       'Три сектора: рубин, оникс и золото.',
@@ -279,34 +321,24 @@ function MiniScene({
       <div className="game-wash" />
       {screen === 'multiplier' ? (
         <div className="game-card">
-          <div
-            className={
-              'mult-stage ' +
-              (round && !round.active ? (round.win ? 'won' : 'lost') : '')
+          <MultiplierChart
+            elapsed={
+              round?.active
+                ? Math.min(elapsed, (Math.log(30) / growth) * 1000)
+                : elapsed
             }
-          >
-            <div className="mult-orbit" />
-            <div className="mult-readout">
-              <b>
-                {round?.active
-                  ? `${mult.toFixed(2)}×`
-                  : round && !round.active
-                    ? round.win
-                      ? `${((round.result ? Number(round.result) : 1) / 100).toFixed(2)}×`
-                      : 'Срыв'
-                    : '×'}
-              </b>
-              <span>
-                {round?.active
-                  ? 'МНОЖИТЕЛЬ'
-                  : round && !round.active
-                    ? round.win
-                      ? 'ЗАБРАНО'
-                      : 'НЕ УСПЕЛИ'
-                    : 'ПОЙМАЙ МОМЕНТ'}
-              </span>
-            </div>
-          </div>
+            growth={growth}
+            value={mult}
+            phase={
+              !round
+                ? 'ready'
+                : round.active
+                  ? 'live'
+                  : round.win
+                    ? 'won'
+                    : 'lost'
+            }
+          />
           {round && !round.active && (
             <div
               className={'result-banner ' + (round.win ? 'success' : 'failure')}
@@ -324,7 +356,7 @@ function MiniScene({
           <button
             className={'primary-btn ' + (round?.active ? 'stop-btn' : '')}
             disabled={busy || isDemo || !currentMini}
-            onClick={() => (round?.active ? void update(true) : void start())}
+            onClick={() => (round?.active ? void stop() : void start())}
           >
             {isDemo
               ? 'Открой в Telegram'
@@ -337,7 +369,7 @@ function MiniScene({
                     : 'Запустить множитель'}
             <span>
               {round?.active
-                ? `${mult.toFixed(2)}× сейчас`
+                ? `${mult.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}× сейчас`
                 : 'Результат решает сервер'}
             </span>
           </button>
@@ -548,28 +580,53 @@ function CaseDetail({
   onCollection: () => void
   onState: (s: State) => void
 }) {
-  const [busy, setBusy] = useState(false),
-    [err, setErr] = useState(''),
-    [result, setResult] = useState<Item | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [result, setResult] = useState<Item | null>(null)
+  const [recorded, setRecorded] = useState(false)
+  const [reel, setReel] = useState<{ items: Item[]; prize: Item } | null>(null)
+  const lock = useRef(false)
+  const reveal = useCallback(() => {
+    if (!reel) return
+    setResult(reel.prize)
+    setReel(null)
+    setBusy(false)
+    lock.current = false
+  }, [reel])
   const run = async () => {
-    if (busy || isDemo) return
+    if (lock.current || isDemo || recorded) return
+    lock.current = true
     setBusy(true)
     setErr('')
     try {
       const r = await gameApi.open(c.id, requestId('case-' + c.id))
       const item =
         itemFor(r.cases, r.opening.itemId) ?? itemFor(data, r.opening.itemId)
-      setResult(item ?? null)
+      setRecorded(true)
       onState(r.state)
       clearRequest('case-' + c.id)
+      if (item) {
+        const pool = r.cases.items.filter(
+          (i) => i.set === c.set && (c.odds[i.rarity] ?? 0) > 0,
+        )
+        setReel({ items: makeReel(pool, item), prize: item })
+        return
+      }
+      setErr('Сервер подтвердил открытие. Проверьте награду в коллекции.')
+      lock.current = false
     } catch (e) {
       setErr(errorText(e))
-    } finally {
-      setBusy(false)
+      lock.current = false
     }
+    setBusy(false)
   }
   return (
-    <div className="glass-overlay" onClick={onClose}>
+    <div
+      className="glass-overlay"
+      onClick={() => {
+        if (!lock.current) onClose()
+      }}
+    >
       <div
         className="glass-modal case-modal"
         role="dialog"
@@ -577,10 +634,27 @@ function CaseDetail({
         aria-label={c.name}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose}>
+        <button
+          className="modal-close"
+          onClick={onClose}
+          disabled={busy}
+          aria-label="Закрыть кейс"
+        >
           ×
         </button>
-        {result ? (
+        {reel ? (
+          <>
+            <span className="eyebrow">LUXURY · РАСПАКОВКА</span>
+            <h2>{c.name}</h2>
+            <CaseReel items={reel.items} onFinish={reveal} />
+            <p className="muted" role="status">
+              Прокручиваем ленту предметов…
+            </p>
+            <button className="outline-btn case-reel-skip" onClick={reveal}>
+              Пропустить анимацию
+            </button>
+          </>
+        ) : result ? (
           <>
             <span className="eyebrow">СЕРВЕРНЫЙ РЕЗУЛЬТАТ · КОЛЛЕКЦИЯ</span>
             <div className="result-art">
@@ -594,6 +668,16 @@ function CaseDetail({
             </span>
             <h2>{result.name}</h2>
             <p className="muted">Предмет уже сохранён в коллекции</p>
+            <button className="primary-btn" onClick={onCollection}>
+              В коллекцию
+            </button>
+          </>
+        ) : recorded ? (
+          <>
+            <h2>Кейс открыт</h2>
+            <p className="muted" role="status">
+              {err}
+            </p>
             <button className="primary-btn" onClick={onCollection}>
               В коллекцию
             </button>
@@ -682,7 +766,7 @@ function CaseScreen({
     }
   }, [])
   useEffect(() => {
-    void load()
+    if (!isDemo) void load()
   }, [load])
   const inv = useCallback(async () => {
     try {
@@ -1049,47 +1133,63 @@ function WheelScreen({
   onBack: () => void
   onState: (s: State) => void
 }) {
-  const [data, setData] = useState<Wheel | null>(null),
-    [busy, setBusy] = useState(false),
-    [err, setErr] = useState(''),
-    [result, setResult] = useState<Round | null>(null),
-    [angle, setAngle] = useState(0)
+  const [data, setData] = useState<Wheel | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [result, setResult] = useState<Round | null>(null)
+  const [angle, setAngle] = useState(0)
+  const [spinMotion, setSpinMotion] = useState<{
+    from: number
+    to: number
+    round: Round
+  } | null>(null)
+  const lock = useRef(false)
   const load = useCallback(async () => {
     try {
       const next = await gameApi.wheel()
       setData(next)
       setResult(next.today)
+      setAngle(wheelTarget(next.sectors, next.today?.result ?? null) ?? 0)
       setErr('')
     } catch (e) {
       setErr(errorText(e))
     }
   }, [])
   useEffect(() => {
-    void load()
+    if (!isDemo) void load()
   }, [load])
+  const reveal = useCallback(() => {
+    if (!spinMotion) return
+    setResult(spinMotion.round)
+    setSpinMotion(null)
+    setBusy(false)
+    lock.current = false
+  }, [spinMotion])
   const spin = async () => {
-    if (busy || isDemo) return
+    if (lock.current || !data?.dailyClaimed || data.today || isDemo) return
+    lock.current = true
     setBusy(true)
     setErr('')
-    setResult(null)
     try {
       const r = await gameApi.spin(requestId('wheel-spin'))
-      const i = r.wheel.sectors.findIndex((x) => x.id === r.round.result)
-      setAngle(
-        360 * 5 - (360 / Math.max(1, r.wheel.sectors.length)) * Math.max(0, i),
-      )
-      setTimeout(() => setResult(r.round), 4800)
+      const target = wheelTarget(r.wheel.sectors, r.round.result)
       setData(r.wheel)
       onState(r.state)
       clearRequest('wheel-spin')
+      if (target !== null) {
+        const delta = (((target - angle) % 360) + 360) % 360
+        const to = angle + 360 * 5 + delta
+        setAngle(to)
+        setSpinMotion({ from: angle, to, round: r.round })
+        return
+      }
+      setResult(r.round)
     } catch (e) {
       setErr(errorText(e))
-      setBusy(false)
     }
+    lock.current = false
+    setBusy(false)
   }
-  useEffect(() => {
-    if (result) setBusy(false)
-  }, [result])
   return (
     <>
       <div className="screen-heading">
@@ -1110,38 +1210,15 @@ function WheelScreen({
           коллекционные предметы.
         </p>
       </div>
-      <div className={'wheel-board ' + (busy ? 'spinning' : '')}>
-        <div className="wheel-pin" />
-        <div
-          className="wheel-ring"
-          style={{ transform: `rotate(${angle}deg)` }}
-        >
-          <div className="wheel-segments">
-            {data?.sectors.map((s, i) => (
-              <div
-                key={s.id}
-                className="wheel-sector"
-                style={{
-                  transform: `rotate(${(360 / (data?.sectors.length ?? 8)) * i}deg)`,
-                }}
-              >
-                <span>
-                  {s.type === 'lux'
-                    ? `${s.amount} LUX`
-                    : s.type === 'xp'
-                      ? `${s.amount} XP`
-                      : 'ITEM'}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="wheel-hub">
-            <Art kind="coin" />
-          </div>
-        </div>
-      </div>
+      <PrizeWheel
+        sectors={data?.sectors ?? []}
+        angle={angle}
+        motion={spinMotion}
+        winner={result?.result ?? null}
+        onFinish={reveal}
+      />
       {result && (
-        <div className="result-banner success">
+        <div className="result-banner success" role="status">
           <b>
             {result.itemId && data
               ? (itemFor(data, result.itemId)?.name ?? 'Коллекционный предмет')
@@ -1166,37 +1243,46 @@ function WheelScreen({
         {isDemo
           ? 'Открой в Telegram'
           : busy
-            ? 'Колесо вращается…'
+            ? spinMotion
+              ? 'Колесо вращается…'
+              : 'Получаем результат…'
             : data?.today
               ? 'Попытка использована'
               : data?.dailyClaimed
                 ? 'Вращать колесо'
                 : 'Сначала получи Daily-награду'}
         <span>
-          {data?.today
+          {data?.today && !busy
             ? 'Следующая попытка — завтра'
             : 'Бесплатная попытка · без ставок'}
         </span>
       </button>
-      <div className="wheel-odds">
-        <div className="row-title">
-          <h3>Награды на колесе</h3>
-          <span>честные веса</span>
-        </div>
-        {data?.sectors.map((s) => (
-          <div className="wheel-prize" key={s.id}>
-            <i />
-            <span>
-              {s.type === 'lux'
-                ? `${s.amount} LUX`
-                : s.type === 'xp'
-                  ? `${s.amount} XP`
-                  : 'Коллекционный предмет'}
-            </span>
-            <b>{(s.weight / 100).toLocaleString('ru-RU')}%</b>
+      {spinMotion && (
+        <button className="outline-btn wheel-skip" onClick={reveal}>
+          Пропустить анимацию
+        </button>
+      )}
+      {!!data?.sectors.length && (
+        <div className="wheel-odds">
+          <div className="row-title">
+            <h3>Секторы и шансы</h3>
           </div>
-        ))}
-      </div>
+          <div className="wheel-legend">
+            {data.sectors.map((s, i) => (
+              <div
+                className="wheel-prize"
+                data-winner={result?.result === s.id}
+                key={s.id}
+              >
+                <i style={{ backgroundColor: wheelColor(i) }} />
+                <span>{wheelLabel(s).legend}</span>
+                <b>{(s.weight / 100).toLocaleString('ru-RU')}%</b>
+              </div>
+            ))}
+          </div>
+          <p>Секторы одинаковы по размеру. Реальные шансы указаны в списке.</p>
+        </div>
+      )}
     </>
   )
 }

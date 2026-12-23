@@ -87,6 +87,23 @@ test('case retries preserve request identity and show server result', async ({
     rarity: 'common',
     set: 'core',
   }
+  const fillers = [
+    { ...item, id: 'c02', name: 'Графитовая рамка', shape: 'frame' },
+    {
+      ...item,
+      id: 'r01',
+      name: 'Лазурный самоцвет',
+      shape: 'gem',
+      rarity: 'rare',
+    },
+    {
+      ...item,
+      id: 'e01',
+      name: 'Аметистовая печать',
+      shape: 'shield',
+      rarity: 'epic',
+    },
+  ]
   const cases = {
     cases: [
       {
@@ -105,7 +122,7 @@ test('case retries preserve request identity and show server result', async ({
         usedToday: false,
       },
     ],
-    items: [item],
+    items: [item, ...fillers],
     owned: {},
     levels: {},
     opened: 0,
@@ -159,6 +176,29 @@ test('case retries preserve request identity and show server result', async ({
   await page.getByRole('button', { name: /Коллекция кейсов/ }).click()
   await page.getByRole('button', { name: /Standard/ }).click()
   await page.getByRole('button', { name: /Открыть за 100/ }).click()
+  const track = page.locator('.case-reel-track')
+  await expect(track).toBeVisible()
+  await expect(page.getByRole('heading', { name: item.name })).toHaveCount(0)
+  const picked = track.locator(`[data-item="${item.id}"]`)
+  await expect(picked).toHaveCount(1)
+  const animation = await track.evaluateHandle((el) => el.getAnimations()[0])
+  await animation.evaluate((a) => {
+    a.pause()
+    a.currentTime = 3380
+  })
+  const alignment = await picked.evaluate((el) => {
+    const card = el.getBoundingClientRect()
+    const pin = document
+      .querySelector('.case-reel-pointer')!
+      .getBoundingClientRect()
+    return Math.abs(card.x + card.width / 2 - pin.x)
+  })
+  expect(alignment).toBeLessThan(3)
+  if (process.env.LUXURY_MOTION_SHOTS)
+    await page.screenshot({
+      path: process.env.LUXURY_MOTION_SHOTS + '/luxury-case-reel.png',
+    })
+  await animation.evaluate((a) => a.finish())
   await expect(page.getByRole('heading', { name: item.name })).toBeVisible()
   expect(requests).toHaveLength(2)
   expect(requests[0]).toBe(requests[1])
