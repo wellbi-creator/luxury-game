@@ -303,7 +303,9 @@ export function PrizeWheel({
               to = radial(a + step / 2, 145)
             const [tx, ty] = radial(a, 105)
             const label = wheelLabel(s)
-            const rotation = a > 90 && a < 270 ? a - 180 : a
+            // A stopped dial keeps the reward text upright, even after several turns.
+            const facing = (((a + (motion?.from ?? angle)) % 360) + 360) % 360
+            const rotation = facing > 90 && facing < 270 ? a - 180 : a
             return (
               <g
                 key={s.id}

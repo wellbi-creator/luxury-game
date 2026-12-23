@@ -261,6 +261,13 @@ test('wheel has eight visible sectors and lands on the server prize', async ({
       return Math.abs(rect.x + rect.width / 2 - pointer.x - pointer.width / 2)
     })
   expect(alignment).toBeLessThan(2)
+  const facing = await page
+    .locator('[data-wheel-sector="xp50"] .prize-number')
+    .evaluate((el) => {
+      const transform = (el as SVGGraphicsElement).getScreenCTM()!
+      return transform.d
+    })
+  expect(facing).toBeGreaterThan(0)
   expect(calls).toBe(1)
   await expect(
     page.getByRole('button', { name: /Попытка использована/ }),
