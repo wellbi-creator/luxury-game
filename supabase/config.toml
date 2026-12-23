@@ -1,0 +1,5 @@
+project_id = "luxury-game"
+
+[functions.api]
+# Telegram initData is verified by the Edge handler, not by the JWT gateway.
+verify_jwt = false

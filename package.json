@@ -8,13 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "playwright test",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test:db": "node --test supabase/tests/game.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
