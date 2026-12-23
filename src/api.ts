@@ -1,5 +1,8 @@
 // Связь с сервером. Вне Telegram (обычный браузер) включается демо-режим:
 // данные живут только в памяти страницы и никуда не отправляются.
+import { demo } from './demo'
+import type { Rarity } from './fair'
+
 export type State = {
   player: {
     publicId: string; firstName: string; username: string | null; photoUrl: string | null
@@ -13,7 +16,38 @@ export type State = {
   claimed?: { lux: number; xp: number; day: number } | null
 }
 
-type Action = 'state' | 'claim_daily'
+export type Item = { id: string; name: string; kind: string; shape: string; rarity: Rarity; set: string }
+export type Case = {
+  id: string; name: string; description: string; price: number; set: string
+  odds: Partial<Record<Rarity, number>>; usedToday: boolean
+}
+export type Cases = {
+  cases: Case[]
+  items: Item[]
+  owned: Record<string, number>
+  opened: number
+  recent: { caseId: string; itemId: string; at: string }[]
+  fair: {
+    serverSeedHash: string; clientSeed: string; nonce: number
+    revealed: null | {
+      serverSeed: string; serverSeedHash: string; clientSeed: string
+      openings: {
+        nonce: number; caseId: string; itemId: string; roll: number
+        pool: string[]; odds: Partial<Record<Rarity, number>>
+      }[]
+    }
+  }
+}
+export type Opened = { opening: { caseId: string; itemId: string }; cases: Cases; state: State }
+
+export type Requests = {
+  state: [Record<string, never>, State]
+  claim_daily: [Record<string, never>, State]
+  cases: [Record<string, never>, Cases]
+  open_case: [{ caseId: string; requestId: string }, Opened]
+  rotate_seed: [{ clientSeed: string }, Cases]
+}
+export type Action = keyof Requests
 
 type TelegramWebApp = {
   initData: string
@@ -21,7 +55,11 @@ type TelegramWebApp = {
   expand(): void
   setHeaderColor?(color: string): void
   setBackgroundColor?(color: string): void
-  HapticFeedback?: { notificationOccurred(type: 'success' | 'error'): void; selectionChanged(): void }
+  HapticFeedback?: {
+    notificationOccurred(type: 'success' | 'error'): void
+    selectionChanged(): void
+    impactOccurred?(style: 'light' | 'medium' | 'heavy'): void
+  }
 }
 
 export const tg = (window as unknown as { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp
@@ -33,45 +71,38 @@ export class ApiError extends Error {
   constructor(public code: string) { super(code) }
 }
 
-export async function call(action: Action): Promise<State> {
-  if (isDemo) return demo(action)
+export async function call<A extends Action>(action: A, params?: Requests[A][0]): Promise<Requests[A][1]> {
+  if (isDemo) return demo(action, params) as Promise<Requests[A][1]>
   let res: Response
   try {
     res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `tma ${tg!.initData}` },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...params }),
     })
   } catch {
     throw new ApiError('network')
   }
   const body = await res.json().catch(() => null)
   if (!res.ok || !body) throw new ApiError(body?.error ?? 'server_error')
-  return body as State
+  return body as Requests[A][1]
 }
 
-const demoState: State = {
-  player: {
-    publicId: 'LX-DEMO0000', firstName: 'Гость', username: null, photoUrl: null,
-    lux: 0, level: 1, xp: 0, xpNext: 100, rating: 1000, createdAt: new Date().toISOString(),
-  },
-  daily: {
-    claimedToday: false, day: 1, streak: 0, rewards: [50, 50, 60, 60, 75, 75, 150], xp: 10,
-    resetsAt: new Date(Date.now() + 8 * 3600_000).toISOString(),
-  },
-  history: [],
+/** UUID для защиты от повторного списания (randomUUID есть не во всех WebView) */
+export function newRequestId() {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-function demo(action: Action): State {
-  if (action === 'claim_daily' && !demoState.daily.claimedToday) {
-    const { player, daily } = demoState
-    const lux = daily.rewards[daily.day - 1]
-    daily.claimedToday = true
-    daily.streak = 1
-    player.lux += lux
-    player.xp += daily.xp
-    demoState.history.unshift({ amount: lux, reason: 'daily_login', at: new Date().toISOString() })
-    return { ...structuredClone(demoState), claimed: { lux, xp: daily.xp, day: daily.day } }
-  }
-  return structuredClone(demoState)
-}
+export const errorText = (e: unknown) =>
+  ({
+    bot_token_missing: 'Игра ещё не подключена к боту.',
+    unauthorized: 'Не удалось подтвердить вход. Закройте игру и откройте снова из Telegram.',
+    banned: 'Аккаунт заблокирован.',
+    network: 'Нет связи с сервером.',
+    insufficient_lux: 'Не хватает LUX.',
+    daily_used: 'Daily-кейс сегодня уже открыт.',
+  })[e instanceof ApiError ? e.code : ''] ?? 'Ошибка сервера. Попробуйте ещё раз.'

@@ -16,6 +16,13 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
   auth: { persistSession: false },
 })
 
+const RPC: Record<string, string> = {
+  state: 'get_state', claim_daily: 'claim_daily', cases: 'get_cases', open_case: 'open_case', rotate_seed: 'rotate_seed',
+}
+const ACTIONS = Object.keys(RPC)
+const KNOWN_ERRORS = ['insufficient_lux', 'daily_used', 'case_not_found']
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.rpc(name, args)
   if (error) throw new Error(`${name}: ${error.message}`)
@@ -33,13 +40,20 @@ Deno.serve(async (req: Request) => {
   const user = header.startsWith('tma ') ? await verifyInitData(header.slice(4), botToken) : null
   if (!user) return json({ error: 'unauthorized' }, 401)
 
-  let action: unknown
+  let body: { action?: unknown; caseId?: unknown; requestId?: unknown; clientSeed?: unknown }
   try {
-    action = (await req.json())?.action
+    body = (await req.json()) ?? {}
   } catch {
     return json({ error: 'bad_request' }, 400)
   }
-  if (action !== 'state' && action !== 'claim_daily') return json({ error: 'unknown_action' }, 400)
+  const { action, caseId, requestId, clientSeed } = body
+  if (typeof action !== 'string' || !ACTIONS.includes(action)) return json({ error: 'unknown_action' }, 400)
+  if (action === 'open_case' && (typeof caseId !== 'string' || typeof requestId !== 'string' || !UUID.test(requestId))) {
+    return json({ error: 'bad_request' }, 400)
+  }
+  if (action === 'rotate_seed' && (typeof clientSeed !== 'string' || clientSeed.length < 1 || clientSeed.length > 64)) {
+    return json({ error: 'bad_client_seed' }, 400)
+  }
 
   try {
     const playerId = await rpc<string>('upsert_player', {
@@ -54,8 +68,13 @@ Deno.serve(async (req: Request) => {
     if (error) throw new Error(error.message)
     if (player.is_banned) return json({ error: 'banned' }, 403)
 
-    return json(await rpc(action === 'state' ? 'get_state' : 'claim_daily', { p_player: playerId }))
+    const args: Record<string, unknown> = { p_player: playerId }
+    if (action === 'open_case') Object.assign(args, { p_case: caseId, p_request: requestId })
+    if (action === 'rotate_seed') args.p_client_seed = clientSeed
+    return json(await rpc(RPC[action], args))
   } catch (e) {
+    const known = KNOWN_ERRORS.find((code) => e instanceof Error && e.message.includes(code))
+    if (known) return json({ error: known }, 409)
     console.error(e)
     return json({ error: 'server_error' }, 500)
   }
