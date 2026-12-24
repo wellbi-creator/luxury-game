@@ -181,6 +181,7 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
     (b) => (text(b.taskId) ? { p_task: b.taskId } : null),
   ],
   social_state: ['social_state', () => ({})],
+  social_profile: ['social_profile', b => (uuid(b.targetId) ? { p_target: b.targetId } : null)],
   social_search: [
     'social_search',
     (b) => (text(b.query, 48) && b.query.trim().length >= 2 ? { p_query: b.query.trim() } : null),

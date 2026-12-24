@@ -17,6 +17,16 @@ type SocialState = {
   outgoing: Person[];
   blocked: Person[];
 };
+type PublicProfile = {
+  publicId: string;
+  name: string;
+  username: string | null;
+  photoUrl: string | null;
+  level: number;
+  xp: number;
+  rating: number;
+  createdAt: string;
+};
 type SearchResult = Person & {
   relation: "friend" | "incoming" | "outgoing" | "none";
 };
@@ -28,6 +38,12 @@ export function FriendsPanel() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     if (isDemo) return;
@@ -65,6 +81,24 @@ export function FriendsPanel() {
       setBusy("");
     }
   };
+  const viewProfile = async (target: string) => {
+    setProfileOpen(true);
+    setProfileLoading(true);
+    setProfileError("");
+    setPublicProfile(null);
+    try {
+      const response = await request<{ profile: PublicProfile | null }>(
+        "social_profile",
+        { targetId: target },
+      );
+      setPublicProfile(response.profile);
+    } catch (e) {
+      setProfileError(errorText(e));
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
   const change = async (action: string, target: string) => {
     if (busy) return;
     setBusy(`${action}:${target}`);
@@ -137,6 +171,7 @@ export function FriendsPanel() {
                 key={p.id}
                 person={p}
                 busy={busy}
+                onProfile={() => void viewProfile(p.id)}
                 actions={
                   p.relation === "none" ? (
                     <>
@@ -186,6 +221,7 @@ export function FriendsPanel() {
               key={p.id}
               person={p}
               busy={busy}
+              onProfile={() => void viewProfile(p.id)}
               actions={
                 <>
                   <button
@@ -221,6 +257,7 @@ export function FriendsPanel() {
               key={p.id}
               person={p}
               busy={busy}
+              onProfile={() => void viewProfile(p.id)}
               actions={
                 <button
                   className="outline-btn"
@@ -247,6 +284,7 @@ export function FriendsPanel() {
               key={p.id}
               person={p}
               busy={busy}
+              onProfile={() => void viewProfile(p.id)}
               actions={
                 <>
                   <button
@@ -283,6 +321,7 @@ export function FriendsPanel() {
               key={p.id}
               person={p}
               busy={busy}
+              onProfile={() => void viewProfile(p.id)}
               actions={
                 <button
                   className="outline-btn"
@@ -296,6 +335,84 @@ export function FriendsPanel() {
           ))}
         </section>
       )}
+      {profileOpen && (
+        <div
+          className="glass-overlay public-profile-overlay"
+          onClick={() => setProfileOpen(false)}
+        >
+          <section
+            className="glass-modal public-profile-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Публичный профиль"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              aria-label="Закрыть профиль"
+              onClick={() => setProfileOpen(false)}
+            >
+              ×
+            </button>
+            <span className="eyebrow">LUXURY · PLAYER PROFILE</span>
+            {profileLoading ? (
+              <div className="profile-collection-loading">
+                <div className="loader" />
+              </div>
+            ) : profileError ? (
+              <p className="inline-error" role="alert">
+                {profileError}
+              </p>
+            ) : publicProfile ? (
+              <>
+                <div className="public-profile-head">
+                  {publicProfile.photoUrl ? (
+                    <img src={publicProfile.photoUrl} alt="" />
+                  ) : (
+                    <div className="friend-avatar">
+                      {publicProfile.name.trim().slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <h2>{publicProfile.name}</h2>
+                    <span>
+                      {publicProfile.username
+                        ? `@${publicProfile.username}`
+                        : "Игрок LUXURY"}
+                    </span>
+                  </div>
+                </div>
+                <div className="public-profile-id">
+                  <span>LUXURY ID</span>
+                  <b>{publicProfile.publicId}</b>
+                </div>
+                <div className="public-profile-stats">
+                  <div>
+                    <b>{publicProfile.level}</b>
+                    <span>УРОВЕНЬ</span>
+                  </div>
+                  <div>
+                    <b>{publicProfile.xp}</b>
+                    <span>ОПЫТ XP</span>
+                  </div>
+                  <div>
+                    <b>{publicProfile.rating}</b>
+                    <span>РЕЙТИНГ</span>
+                  </div>
+                </div>
+                <small className="public-profile-date">
+                  В LUXURY с{" "}
+                  {new Date(publicProfile.createdAt).toLocaleDateString(
+                    "ru-RU",
+                  )}
+                </small>
+              </>
+            ) : (
+              <p className="muted">Профиль недоступен.</p>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -303,27 +420,36 @@ export function FriendsPanel() {
 function PersonRow({
   person,
   actions,
+  onProfile,
 }: {
   person: Person;
   busy: string;
   actions: React.ReactNode;
+  onProfile: () => void;
 }) {
   return (
     <article className="friend-row">
-      <div className="friend-avatar">
-        {person.name.trim().slice(0, 1).toUpperCase()}
-      </div>
-      <div className="friend-main">
-        <b>{person.name}</b>
-        <span>
-          {person.username ? `@${person.username} · ` : ""}
-          {person.publicId}
-        </span>
-        <small>
-          Уровень {person.level}
-          {person.rating ? ` · рейтинг ${person.rating}` : ""}
-        </small>
-      </div>
+      <button
+        type="button"
+        className="friend-identity"
+        onClick={onProfile}
+        aria-label={`Открыть профиль ${person.name}`}
+      >
+        <div className="friend-avatar">
+          {person.name.trim().slice(0, 1).toUpperCase()}
+        </div>
+        <div className="friend-main">
+          <b>{person.name}</b>
+          <span>
+            {person.username ? `@${person.username} · ` : ""}
+            {person.publicId}
+          </span>
+          <small>
+            Уровень {person.level}
+            {person.rating ? ` · рейтинг ${person.rating}` : ""}
+          </small>
+        </div>
+      </button>
       <div className="friend-actions">{actions}</div>
     </article>
   );
