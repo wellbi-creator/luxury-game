@@ -188,7 +188,7 @@ test('all application tables use RLS; private RPCs are restricted to the service
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 25)
+  assert.equal(rows.length, 41)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
@@ -622,4 +622,24 @@ test('public profile returns safe fields and hides blocked or self profiles', as
   await action('social_change', [a, 'block', b])
   assert.equal((await action('social_profile', [a, b])).profile, null)
   assert.equal((await action('social_profile', [b, a])).profile, null)
+})
+
+test('LUX CARDS foundation keeps collection storage isolated and enforces one original plus separate copies', async () => {
+  const p = await player()
+  const rarity = (await db.query("select id from public.lux_card_rarities order by sort")).rows
+  const series = (await db.query("select id from public.lux_card_series order by sort")).rows
+  assert.deepEqual(rarity.map(x => x.id), ['common','uncommon','rare','epic','legendary','mythic','divine'])
+  assert.deepEqual(series.map(x => x.id), ['royal_dynasty','legendary_symbols','shadow_elite','eternal_warriors'])
+  assert.equal(await scalar("select count(*)::int as value from public.lux_card_cases"), 9)
+  const config = await scalar("select value from public.lux_card_config where key='card_case_odds'")
+  for (const [id, odds] of Object.entries(config)) {
+    assert.equal(odds.reduce((n, x) => n + x, 0), 10000, `${id} odds total`)
+  }
+  const cardId = 'fixture_card_one'
+  await db.query("insert into public.lux_card_catalog(id,series_id,rarity_id,title,subtitle,art_key) values($1,'royal_dynasty','common','KING','THE LAST RULER','fixture/king')", [cardId])
+  const original = (await db.query("insert into public.lux_card_collection(player_id,card_id,source) values($1,$2,'case') returning id", [p,cardId])).rows[0].id
+  await assert.rejects(db.query("insert into public.lux_card_collection(player_id,card_id,source) values($1,$2,'case')", [p,cardId]), /duplicate key/)
+  await db.query("insert into public.lux_card_duplicates(collection_id,player_id,card_id,source) values($1,$2,$3,'case'),($1,$2,$3,'case')", [original,p,cardId])
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_duplicates where player_id=$1', [p]), 2)
+  assert.equal(await scalar('select count(*)::int as value from public.player_items where player_id=$1', [p]), 0)
 })
