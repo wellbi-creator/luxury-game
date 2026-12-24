@@ -188,7 +188,7 @@ test('all application tables use RLS; private RPCs are restricted to the service
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 19)
+  assert.equal(rows.length, 22)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
@@ -438,4 +438,118 @@ test('LUX CARDS server enforces symbols and implements +2, reverse, skip, wild a
   assert.equal(finished.winner, 0)
   assert.equal(finished.hand.length, 0)
   assert.equal((await action('get_state', [a])).player.lux, 0)
+})
+
+test('Durak creates private rooms, enforces five-seat capacity, and starts six-card hands', async () => {
+  const [a, b, c, d, e, f] = await Promise.all(
+    Array.from({ length: 6 }, () => player()),
+  )
+  const { room } = await action('durak_create', [a])
+  assert.match(room.code, /^[0-9A-F]{12}$/)
+  await assert.rejects(
+    action('durak_start', [a, room.membershipId, randomUUID()]),
+    /durak_need_players/,
+  )
+  const bRoom = (await action('durak_join', [b, room.code])).room
+  await assert.rejects(
+    action('durak_start', [b, bRoom.membershipId, randomUUID()]),
+    /durak_host_only/,
+  )
+  for (const p of [c, d, e]) await action('durak_join', [p, room.code])
+  await assert.rejects(action('durak_join', [f, room.code]), /durak_room_full/)
+  const started = (
+    await action('durak_start', [a, room.membershipId, randomUUID()])
+  ).room.match
+  assert.equal(started.seats.length, 5)
+  assert.ok(started.seats.every((x) => x.count === 6))
+  assert.equal(started.deckCount, 6)
+  assert.ok(['clubs', 'diamonds', 'hearts', 'spades'].includes(started.trump))
+  assert.equal(started.table.length, 0)
+})
+
+test('Durak server validates attacks, beats, take, finish and turn ownership', async () => {
+  const a = await player(),
+    b = await player()
+  const { room } = await action('durak_create', [a])
+  const joined = (await action('durak_join', [b, room.code])).room
+  const matchId = randomUUID()
+  await action('durak_start', [a, room.membershipId, matchId])
+  // Deterministic legal fixture in the isolated DB, preserving all RPC checks.
+  const roomId = (
+    await db.query(`select id from public.durak_rooms where code=$1`, [
+      room.code,
+    ])
+  ).rows[0].id
+  const board = {
+    deck: [{ id: 'deck:6', suit: 'clubs', rank: 6 }],
+    trump: 'spades',
+    limit: 3,
+    variant: 'throw-in',
+    hands: [
+      [
+        { id: 'a:6', suit: 'clubs', rank: 6 },
+        { id: 'a:8', suit: 'hearts', rank: 8 },
+      ],
+      [
+        { id: 'b:9', suit: 'clubs', rank: 9 },
+        { id: 'b:7', suit: 'spades', rank: 7 },
+        { id: 'b:6', suit: 'diamonds', rank: 6 },
+      ],
+    ],
+    table: [],
+    attacker: 0,
+    defender: 1,
+  }
+  await db.query(
+    `update public.durak_matches set board=$2,version=0 where room_id=$1`,
+    [roomId, board],
+  )
+  await assert.rejects(
+    action('durak_move', [b, matchId, 0, 'attack', 'b:9']),
+    /durak_wrong_turn/,
+  )
+  const attacked = (
+    await action('durak_move', [a, matchId, 0, 'attack', 'a:6'])
+  ).room.match
+  await assert.rejects(
+    action('durak_move', [a, matchId, 1, 'throw', 'a:8']),
+    /durak_bad_card/,
+  )
+  assert.equal(attacked.table.length, 1)
+  await assert.rejects(
+    action('durak_move', [a, matchId, 1, 'defend', 'a:8']),
+    /durak_wrong_turn/,
+  )
+  await assert.rejects(
+    action('durak_move', [b, matchId, 1, 'defend', 'b:6']),
+    /durak_cannot_beat/,
+  )
+  const defended = (
+    await action('durak_move', [b, matchId, 1, 'defend', 'b:9'])
+  ).room.match
+  assert.equal(defended.table[0].defense.id, 'b:9')
+  assert.equal(defended.seats[1].count, 2)
+  const stale = (await action('durak_move', [b, matchId, 1, 'defend', 'b:9']))
+    .room.match
+  assert.deepEqual(stale, defended)
+  const finished = (await action('durak_move', [a, matchId, 2, 'finish', null]))
+    .room.match
+  assert.equal(finished.table.length, 0)
+  assert.equal(finished.attacker, 1)
+  assert.equal(finished.defender, 0)
+  assert.equal(finished.deckCount, 0)
+
+  // The defender can instead take; table cards return to their hand.
+  const match2 = randomUUID()
+  await db.query(
+    `update public.durak_matches set id=$2,board=$3,version=0,loser=null where room_id=$1`,
+    [roomId, match2, { ...board, table: [] }],
+  )
+  await action('durak_move', [a, match2, 0, 'attack', 'a:6'])
+  const taken = (await action('durak_move', [b, match2, 1, 'take', null])).room
+    .match
+  assert.equal(taken.table.length, 0)
+  assert.equal(taken.seats[1].count, 4)
+  assert.equal(taken.attacker, 0)
+  assert.equal(taken.defender, 1)
 })

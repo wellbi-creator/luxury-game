@@ -3,6 +3,7 @@ import type { State } from './api'
 import { Icon, Lux } from './icons'
 import { Art, rarityColors } from './Art'
 import { LuxCards } from './LuxCards'
+import { Durak } from './Durak'
 import {
   CaseReel,
   makeReel,
@@ -34,6 +35,7 @@ type Screen =
   | 'cards'
   | 'blackjack'
   | 'luxCards'
+  | 'durak'
   | 'rouletteHub'
   | 'cases'
   | 'inventory'
@@ -104,6 +106,7 @@ const titleFor: Record<Screen, string> = {
   cards: 'Карты',
   blackjack: 'Blackjack',
   luxCards: 'LUX CARDS',
+  durak: 'Дурак',
   rouletteHub: 'Рулетка',
   cases: 'Кейсы',
   inventory: 'Коллекция',
@@ -1489,17 +1492,19 @@ function CardsHub({
   onBack,
   onBlackjack,
   onLuxCards,
+  onDurak,
 }: {
   onBack: () => void
   onBlackjack: () => void
   onLuxCards: () => void
+  onDurak: () => void
 }) {
   const cards = [
     {
       icon: '♠',
       name: 'Дурак',
-      desc: 'Подкидной и переводной режимы для 2–6 игроков.',
-      tag: 'ПЛАНИРУЕТСЯ',
+      desc: 'Подкидной и переводной для 2–5 игроков.',
+      tag: 'ГОТОВО · 2–5 ИГРОКОВ',
       tone: 'blue',
     },
     {
@@ -1539,23 +1544,24 @@ function CardsHub({
           <em>Один стиль.</em>
         </h3>
         <p>
-          Сыграй против дилера в Blackjack или собери друзей за приватным столом
-          LUX CARDS. Дурак пока в планах.
+          Сыграй против дилера, собери друзей за приватными столами LUX CARDS
+          или сыграй в Дурака.
         </p>
       </div>
       <div className="card-games-list">
         {cards.map((c) => (
           <button
-            className={`card-game-card ${c.tone} ${c.name !== 'Дурак' ? 'is-ready' : ''}`}
+            className={`card-game-card ${c.tone} is-ready`}
             key={c.name}
             onClick={
               c.name === 'Blackjack'
                 ? onBlackjack
-                : c.name === 'LUX CARDS'
-                  ? onLuxCards
-                  : undefined
+                : c.name === 'Дурак'
+                  ? onDurak
+                  : c.name === 'LUX CARDS'
+                    ? onLuxCards
+                    : undefined
             }
-            disabled={c.name === 'Дурак'}
           >
             <div className="card-game-mark">{c.icon}</div>
             <div>
@@ -1563,9 +1569,7 @@ function CardsHub({
               <h3>{c.name}</h3>
               <p>{c.desc}</p>
             </div>
-            <span className="roadmap-dot">
-              {c.name !== 'Дурак' ? '↗' : '•'}
-            </span>
+            <span className="roadmap-dot">↗</span>
           </button>
         ))}
       </div>
@@ -1766,6 +1770,8 @@ export function Game({ onBack, onState }: Props) {
             </span>
           </div>
         </>
+      ) : screen === 'durak' ? (
+        <Durak onBack={() => void go('cards')} />
       ) : screen === 'luxCards' ? (
         <LuxCards onBack={() => void go('cards')} />
       ) : screen === 'blackjack' ? (
@@ -1775,6 +1781,7 @@ export function Game({ onBack, onState }: Props) {
           onBack={back}
           onBlackjack={() => void go('blackjack')}
           onLuxCards={() => void go('luxCards')}
+          onDurak={() => void go('durak')}
         />
       ) : screen === 'rouletteHub' ? (
         <RouletteHub onBack={back} onOpen={(next) => void go(next)} />

@@ -143,6 +143,19 @@ export const errors: Record<string, string> = {
   lux_card_host_only: 'Начать партию может только ведущий.',
   lux_card_need_players: 'Для партии нужны минимум два игрока.',
   lux_card_not_turn: 'Сейчас ход другого игрока.',
+  durak_room_full: 'В комнате уже пять игроков.',
+  durak_room_not_found: 'Комната не найдена.',
+  durak_already_joined: 'Сначала выйди из своей комнаты.',
+  durak_match_active: 'Партия уже началась.',
+  durak_host_only: 'Начать партию может только ведущий.',
+  durak_need_players: 'Для партии нужны минимум два игрока.',
+  durak_wrong_turn: 'Сейчас не твой ход.',
+  durak_need_defense: 'Сначала заверши защиту.',
+  durak_table_full: 'На столе уже достаточно карт.',
+  durak_bad_card: 'Эту карту нельзя сыграть.',
+  durak_cannot_beat: 'Этой картой нельзя отбиться.',
+  durak_cannot_transfer: 'Эту атаку нельзя перевести.',
+  durak_bad_code: 'Проверь код комнаты.',
 }
 export const errorText = (e: unknown) =>
   errors[e instanceof ApiError ? e.code : ''] ??

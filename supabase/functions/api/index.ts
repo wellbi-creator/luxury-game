@@ -94,25 +94,85 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
   lux_card_create: ['lux_card_create', () => ({})],
   lux_card_join: [
     'lux_card_join',
-    (b) => typeof b.code === 'string' && /^[0-9A-F]{12}$/.test(b.code)
-      ? { p_code: b.code } : null,
+    (b) =>
+      typeof b.code === 'string' && /^[0-9A-F]{12}$/.test(b.code)
+        ? { p_code: b.code }
+        : null,
   ],
   lux_card_leave: [
     'lux_card_leave',
-    (b) => uuid(b.membershipId) ? { p_membership: b.membershipId } : null,
+    (b) => (uuid(b.membershipId) ? { p_membership: b.membershipId } : null),
   ],
   lux_card_start: [
     'lux_card_start',
-    (b) => uuid(b.membershipId) && uuid(b.requestId)
-      ? { p_membership: b.membershipId, p_request: b.requestId } : null,
+    (b) =>
+      uuid(b.membershipId) && uuid(b.requestId)
+        ? { p_membership: b.membershipId, p_request: b.requestId }
+        : null,
   ],
   lux_card_move: [
     'lux_card_move',
-    (b) => uuid(b.matchId) && Number.isSafeInteger(b.version) &&
-      (b.version as number) >= 0 && (b.version as number) <= 2147483647 &&
+    (b) =>
+      uuid(b.matchId) &&
+      Number.isSafeInteger(b.version) &&
+      (b.version as number) >= 0 &&
+      (b.version as number) <= 2147483647 &&
       (b.cardId === null || text(b.cardId, 24)) &&
       (b.symbol === null || text(b.symbol, 8))
-      ? { p_match: b.matchId, p_version: b.version, p_card: b.cardId, p_symbol: b.symbol } : null,
+        ? {
+            p_match: b.matchId,
+            p_version: b.version,
+            p_card: b.cardId,
+            p_symbol: b.symbol,
+          }
+        : null,
+  ],
+  durak_lobby: ['durak_lobby', () => ({})],
+  durak_create: ['durak_create', () => ({})],
+  durak_join: [
+    'durak_join',
+    (b) =>
+      typeof b.code === 'string' && /^[0-9A-F]{12}$/.test(b.code)
+        ? { p_code: b.code }
+        : null,
+  ],
+  durak_leave: [
+    'durak_leave',
+    (b) => (uuid(b.membershipId) ? { p_membership: b.membershipId } : null),
+  ],
+  durak_start: [
+    'durak_start',
+    (b) =>
+      uuid(b.membershipId) &&
+      uuid(b.requestId) &&
+      (b.variant === 'throw-in' || b.variant === 'transfer')
+        ? {
+            p_membership: b.membershipId,
+            p_request: b.requestId,
+            p_variant: b.variant,
+          }
+        : null,
+  ],
+  durak_move: [
+    'durak_move',
+    (b) =>
+      uuid(b.matchId) &&
+      Number.isInteger(b.version) &&
+      (b.version as number) >= 0 &&
+      (b.version as number) <= 2147483647 &&
+      ((['attack', 'throw', 'defend', 'transfer'].includes(String(b.move)) &&
+        typeof b.cardId === 'string' &&
+        /^(clubs|diamonds|hearts|spades):(6|7|8|9|10|11|12|13|14)$/.test(
+          b.cardId,
+        )) ||
+        ((b.move === 'take' || b.move === 'finish') && b.cardId === null))
+        ? {
+            p_match: b.matchId,
+            p_version: b.version,
+            p_action: b.move,
+            p_card: b.cardId,
+          }
+        : null,
   ],
   inventory: ['get_inventory', () => ({})],
   tasks: ['get_tasks', () => ({})],
@@ -158,6 +218,20 @@ const KNOWN_ERRORS = [
   'lux_card_host_only',
   'lux_card_need_players',
   'lux_card_not_turn',
+  'durak_bad_code',
+  'durak_already_joined',
+  'durak_room_not_found',
+  'durak_match_active',
+  'durak_room_full',
+  'durak_host_only',
+  'durak_need_players',
+  'durak_wrong_turn',
+  'durak_need_defense',
+  'durak_table_full',
+  'durak_bad_card',
+  'durak_cannot_beat',
+  'durak_cannot_transfer',
+  'durak_bad_action',
 ]
 
 async function rpc<T>(name: string, args: Body): Promise<T> {
