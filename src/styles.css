@@ -3277,3 +3277,9 @@ h3 {
 .lux-detail-status b { color: var(--rarity-tint); font-size: 8px; font-weight: 500; text-align: right; }
 .lux-card-detail p { margin-top: 13px; color: #9e9aa0; font-size: 12px; line-height: 1.5; }
 @media (max-width: 380px) { .lux-album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lux-album-hero { padding: 21px 16px; } .lux-album-hero h1 { font-size: 24px; } .lux-album-seal { width: 70px; height: 70px; } }
+.lux-pin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.lux-pin-actions button { height: 39px; border: 1px solid #d6b56d38; border-radius: 10px; background: #d6b56d0c; color: #c9b37b; font: inherit; font-size: 11px; }
+.lux-pin-actions button.active { background: #d6b56d22; border-color: #d6b56d8a; color: var(--gold2); }
+.lux-upgrade-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
+.lux-upgrade-actions button { min-height: 40px; padding: 6px; border: 1px solid #d6b56d45; border-radius: 10px; background: linear-gradient(135deg,#d6b56d17,#ffffff05); color: #e0cb91; font: inherit; font-size: 9px; }
+.lux-upgrade-actions button:disabled { opacity: .55; }
