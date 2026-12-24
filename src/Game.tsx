@@ -30,6 +30,8 @@ import {
 type Props = { onBack: () => void; onState: (s: State) => void }
 type Screen =
   | 'hub'
+  | 'cards'
+  | 'rouletteHub'
   | 'cases'
   | 'inventory'
   | 'wheel'
@@ -96,6 +98,8 @@ const modes: {
 ]
 const titleFor: Record<Screen, string> = {
   hub: 'Режимы',
+  cards: 'Карты',
+  rouletteHub: 'Рулетка',
   cases: 'Кейсы',
   inventory: 'Коллекция',
   wheel: 'Колесо удачи',
@@ -1286,6 +1290,141 @@ function WheelScreen({
     </>
   )
 }
+function CardsHub({ onBack }: { onBack: () => void }) {
+  const cards = [
+    {
+      icon: '♠',
+      name: 'Дурак',
+      desc: 'Подкидной и переводной режимы для 2–6 игроков.',
+      tag: 'ПЛАНИРУЕТСЯ',
+      tone: 'blue',
+    },
+    {
+      icon: '♣',
+      name: 'Blackjack',
+      desc: 'Карточная партия против дилера с серверным расчётом.',
+      tag: 'ПЛАНИРУЕТСЯ',
+      tone: 'gold',
+    },
+    {
+      icon: '✦',
+      name: 'LUX CARDS',
+      desc: 'Собственная игра на сброс карт в стиле LUXURY.',
+      tag: 'ПЛАНИРУЕТСЯ',
+      tone: 'violet',
+    },
+  ]
+  return (
+    <section className="mode-section cards-section">
+      <div className="screen-heading">
+        <button className="back-btn" onClick={onBack}>
+          <Icon name="back" />
+        </button>
+        <div>
+          <span className="eyebrow">LUXURY · CARDS</span>
+          <h2>Карты</h2>
+        </div>
+        <span className="online-pill">
+          <i /> ROADMAP
+        </span>
+      </div>
+      <div className="section-intro">
+        <span className="eyebrow">КАРТОЧНЫЕ МИНИ-ИГРЫ</span>
+        <h3>
+          Три стола.
+          <br />
+          <em>Один стиль.</em>
+        </h3>
+        <p>
+          Карточные режимы пока проектируются как отдельная серверная механика.
+          Здесь они уже собраны в одном месте и не маскируются под готовые игры.
+        </p>
+      </div>
+      <div className="card-games-list">
+        {cards.map((c) => (
+          <article className={`card-game-card ${c.tone}`} key={c.name}>
+            <div className="card-game-mark">{c.icon}</div>
+            <div>
+              <span className="eyebrow">{c.tag}</span>
+              <h3>{c.name}</h3>
+              <p>{c.desc}</p>
+            </div>
+            <span className="roadmap-dot">•</span>
+          </article>
+        ))}
+      </div>
+      <div className="glass-note">
+        <i>◈</i>
+        <span>
+          В следующем серверном этапе: комнаты, синхронизация ходов и проверка
+          правил на сервере. LUX не списывается за обычные партии.
+        </span>
+      </div>
+    </section>
+  )
+}
+function RouletteHub({
+  onBack,
+  onOpen,
+}: {
+  onBack: () => void
+  onOpen: (screen: 'roulette' | 'wheel') => void
+}) {
+  return (
+    <section className="mode-section roulette-section">
+      <div className="screen-heading">
+        <button className="back-btn" onClick={onBack}>
+          <Icon name="back" />
+        </button>
+        <div>
+          <span className="eyebrow">LUXURY · ROULETTE</span>
+          <h2>Рулетка</h2>
+        </div>
+        <span className="online-pill">
+          <i /> 2 РЕЖИМА
+        </span>
+      </div>
+      <div className="section-intro">
+        <span className="eyebrow">ДВА РАЗНЫХ ШАНСА</span>
+        <h3>
+          Рулетка —<br />
+          <em>по своим правилам.</em>
+        </h3>
+        <p>
+          Игровая рулетка и бесплатное ежедневное Колесо удачи — отдельные
+          механики с разными правилами.
+        </p>
+      </div>
+      <div className="roulette-games-list">
+        <button
+          className="roulette-game-card"
+          onClick={() => onOpen('roulette')}
+        >
+          <div className="roulette-art red">◉</div>
+          <div>
+            <span className="eyebrow">МИНИ-ИГРА · БЕЗ LUX</span>
+            <h3>Игровая рулетка</h3>
+            <p>Выбери цвет: рубин, оникс или золото.</p>
+          </div>
+          <b>↗</b>
+        </button>
+        <button
+          className="roulette-game-card daily-wheel"
+          onClick={() => onOpen('wheel')}
+        >
+          <div className="roulette-art gold">✦</div>
+          <div>
+            <span className="eyebrow">DAILY · 1 РАЗ В ДЕНЬ</span>
+            <h3>Колесо удачи</h3>
+            <p>Бесплатная попытка после Daily Login.</p>
+          </div>
+          <b>↗</b>
+        </button>
+      </div>
+    </section>
+  )
+}
+
 export function Game({ onBack, onState }: Props) {
   const [screen, setScreen] = useState<Screen>('hub'),
     [mini, setMini] = useState<Mini | null>(null)
@@ -1340,32 +1479,68 @@ export function Game({ onBack, onState }: Props) {
             <Art kind="crown" />
           </div>
           <div className="row-title">
-            <h3>Выбери режим</h3>
-            <span>7 разделов</span>
+            <h3>Игровые разделы</h3>
+            <span>всё по местам</span>
           </div>
           <div className="mode-list">
-            {modes.map((m, i) => (
-              <button
-                key={m.id}
-                className={`mode-card mode-${m.id}`}
-                onClick={() => void go(m.id)}
-              >
-                <div className="mode-art">
-                  <Art
-                    kind={m.kind}
-                    color={
-                      i === 5 ? '#c3d8f6' : i === 2 ? '#e4c477' : '#d6b56d'
-                    }
-                  />
-                </div>
-                <div className="mode-copy">
-                  <span className="eyebrow">{m.tag}</span>
-                  <b>{m.name}</b>
-                  <span>{m.desc}</span>
-                </div>
-                <span className="mode-go">↗</span>
-              </button>
-            ))}
+            <button
+              className="mode-card mode-feature"
+              onClick={() => void go('cards')}
+            >
+              <div className="mode-art card-stack-art">♠</div>
+              <div className="mode-copy">
+                <span className="eyebrow">CARDS · 3 СТОЛА</span>
+                <b>Карты</b>
+                <span>Дурак · Blackjack · LUX CARDS</span>
+              </div>
+              <span className="mode-go">↗</span>
+            </button>
+            <button
+              className="mode-card mode-feature"
+              onClick={() => void go('rouletteHub')}
+            >
+              <div className="mode-art roulette-stack-art">◉</div>
+              <div className="mode-copy">
+                <span className="eyebrow">ROULETTE · 2 РЕЖИМА</span>
+                <b>Рулетка</b>
+                <span>Игровая рулетка · Daily Wheel</span>
+              </div>
+              <span className="mode-go">↗</span>
+            </button>
+            <button
+              className="mode-card mode-wheel"
+              onClick={() => void go('wheel')}
+            >
+              <div className="mode-art roulette-stack-art">✦</div>
+              <div className="mode-copy">
+                <span className="eyebrow">DAILY · 1 РАЗ В ДЕНЬ</span>
+                <b>Колесо удачи</b>
+                <span>Бесплатная попытка после Daily Login</span>
+              </div>
+              <span className="mode-go">↗</span>
+            </button>
+            {modes
+              .filter((m) => !['inventory', 'roulette', 'wheel'].includes(m.id))
+              .map((m, i) => (
+                <button
+                  key={m.id}
+                  className={`mode-card mode-${m.id}`}
+                  onClick={() => void go(m.id)}
+                >
+                  <div className="mode-art">
+                    <Art
+                      kind={m.kind}
+                      color={i === 2 ? '#e4c477' : '#d6b56d'}
+                    />
+                  </div>
+                  <div className="mode-copy">
+                    <span className="eyebrow">{m.tag}</span>
+                    <b>{m.name}</b>
+                    <span>{m.desc}</span>
+                  </div>
+                  <span className="mode-go">↗</span>
+                </button>
+              ))}
           </div>
           <div className="glass-note">
             <i>◈</i>
@@ -1375,6 +1550,10 @@ export function Game({ onBack, onState }: Props) {
             </span>
           </div>
         </>
+      ) : screen === 'cards' ? (
+        <CardsHub onBack={back} />
+      ) : screen === 'rouletteHub' ? (
+        <RouletteHub onBack={back} onOpen={(next) => void go(next)} />
       ) : screen === 'cases' ? (
         <CaseScreen onBack={back} onState={onState} />
       ) : screen === 'inventory' ? (

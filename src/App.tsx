@@ -5,6 +5,8 @@ import { Icon, Lux } from './icons'
 import { Game } from './Game'
 import { errorText } from './game-api'
 import { taskApi, type Task } from './task-api'
+import { gameApi, type Inventory } from './game-api'
+import { Art, rarityColors } from './Art'
 import './styles.css'
 type Tab = 'home' | 'modes' | 'tasks' | 'rating' | 'profile'
 const TABS: [Tab, string, 'home' | 'modes' | 'tasks' | 'rating' | 'profile'][] =
@@ -134,6 +136,57 @@ export function TaskPanel({
     </section>
   )
 }
+function ProfileCollection({
+  inventory,
+  loading,
+  onOpen,
+}: {
+  inventory: Inventory | null
+  loading: boolean
+  onOpen: () => void
+}) {
+  if (loading)
+    return (
+      <div className="profile-collection-loading">
+        <div className="loader" />
+      </div>
+    )
+  if (!inventory)
+    return (
+      <div className="profile-collection-empty">
+        <Art kind="gem" />
+        <b>Коллекция ждёт тебя</b>
+        <span>Открой первый кейс в игровом зале.</span>
+        <button className="outline-btn" onClick={onOpen}>
+          В игровой зал ↗
+        </button>
+      </div>
+    )
+  return (
+    <div className="profile-collection-grid">
+      {inventory.inventory.slice(0, 6).map((x) => {
+        const item = inventory.items.find((i) => i.id === x.itemId)
+        return item ? (
+          <div className="profile-item" key={x.id}>
+            <Art kind={item.shape} color={rarityColors[x.rarity]} />
+            <span>{item.name}</span>
+            <small>
+              {x.rarity.toUpperCase()} · LVL {x.level}
+            </small>
+          </div>
+        ) : null
+      })}
+      {!inventory.inventory.length && (
+        <div className="profile-collection-empty">
+          <Art kind="gem" />
+          <b>Коллекция ждёт тебя</b>
+          <span>Открой первый кейс в игровом зале.</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function App() {
   const [state, setState] = useState<State | null>(null),
     [error, setError] = useState<string | null>(null),
@@ -143,7 +196,12 @@ export function App() {
     [wheelPrompt, setWheelPrompt] = useState(false),
     [tasks, setTasks] = useState<Task[] | null>(null),
     [taskError, setTaskError] = useState(''),
-    [taskBusy, setTaskBusy] = useState<string | null>(null)
+    [taskBusy, setTaskBusy] = useState<string | null>(null),
+    [profileSection, setProfileSection] = useState<'history' | 'collection'>(
+      'history',
+    ),
+    [inventory, setInventory] = useState<Inventory | null>(null),
+    [inventoryLoading, setInventoryLoading] = useState(false)
   const run = useCallback(async (action: 'state' | 'claim_daily') => {
     setBusy(true)
     setError(null)
@@ -208,6 +266,21 @@ export function App() {
   useEffect(() => {
     if (tab === 'tasks' && !isDemo) void loadTasks()
   }, [tab, loadTasks])
+  useEffect(() => {
+    if (
+      tab !== 'profile' ||
+      profileSection !== 'collection' ||
+      isDemo ||
+      inventory
+    )
+      return
+    setInventoryLoading(true)
+    void gameApi
+      .inventory()
+      .then(setInventory)
+      .catch(() => setInventory(null))
+      .finally(() => setInventoryLoading(false))
+  }, [tab, profileSection, inventory])
   useEffect(() => {
     const back = () => setTab('home')
     if (tab === 'home') tg?.BackButton?.hide()
@@ -520,34 +593,82 @@ export function App() {
                     <span>ОПЫТ XP</span>
                   </div>
                 </div>
-                <div className="section-heading">
-                  <div>
-                    <span className="eyebrow">ТВОЯ ЭКОНОМИКА</span>
-                    <h2>История LUX</h2>
+                <div className="profile-sections-head">
+                  <span className="eyebrow">ПРОФИЛЬ LUXURY</span>
+                  <div className="profile-segments">
+                    <button
+                      className={profileSection === 'history' ? 'active' : ''}
+                      onClick={() => setProfileSection('history')}
+                    >
+                      ИСТОРИЯ
+                    </button>
+                    <button
+                      className={
+                        profileSection === 'collection' ? 'active' : ''
+                      }
+                      onClick={() => setProfileSection('collection')}
+                    >
+                      КОЛЛЕКЦИЯ
+                    </button>
                   </div>
                 </div>
-                <div className="ledger-card">
-                  {history.length ? (
-                    history.map((h, i) => (
-                      <div className="activity-row" key={i}>
-                        <span className="activity-mark">◈</span>
-                        <div>
-                          <b>{reasons[h.reason] ?? h.reason}</b>
-                          <span>{new Date(h.at).toLocaleString('ru-RU')}</span>
-                        </div>
-                        <strong className={h.amount > 0 ? 'plus' : ''}>
-                          {h.amount > 0 ? '+' : ''}
-                          {h.amount}
-                        </strong>
+                {profileSection === 'history' ? (
+                  <>
+                    <div className="section-heading">
+                      <div>
+                        <span className="eyebrow">ТВОЯ ЭКОНОМИКА</span>
+                        <h2>История LUX</h2>
                       </div>
-                    ))
-                  ) : (
-                    <div className="activity-empty">
-                      <span>◈</span>
-                      <p>Операции с LUX появятся здесь.</p>
                     </div>
-                  )}
-                </div>
+                    <div className="ledger-card">
+                      {history.length ? (
+                        history.map((h, i) => (
+                          <div className="activity-row" key={i}>
+                            <span className="activity-mark">◈</span>
+                            <div>
+                              <b>{reasons[h.reason] ?? h.reason}</b>
+                              <span>
+                                {new Date(h.at).toLocaleString('ru-RU')}
+                              </span>
+                            </div>
+                            <strong className={h.amount > 0 ? 'plus' : ''}>
+                              {h.amount > 0 ? '+' : ''}
+                              {h.amount}
+                            </strong>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="activity-empty">
+                          <span>◈</span>
+                          <p>Операции с LUX появятся здесь.</p>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="section-heading">
+                      <div>
+                        <span className="eyebrow">ТВОИ ПРЕДМЕТЫ</span>
+                        <h2>Коллекция</h2>
+                      </div>
+                      <button
+                        className="text-link"
+                        onClick={() => {
+                          setProfileSection('collection')
+                          setInventory(null)
+                        }}
+                      >
+                        Обновить
+                      </button>
+                    </div>
+                    <ProfileCollection
+                      inventory={inventory}
+                      loading={inventoryLoading}
+                      onOpen={() => go('modes')}
+                    />
+                  </>
+                )}
                 <div className="glass-note">
                   <i>◈</i>
                   <span>
