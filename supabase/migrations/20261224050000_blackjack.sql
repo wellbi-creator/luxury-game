@@ -57,6 +57,7 @@ language plpgsql set search_path = '' as $$
 declare v_card jsonb;
 begin
   while public.blackjack_total(p_state->'dealer') < 17 loop
+    if jsonb_array_length(coalesce(p_state->'deck', '[]'::jsonb)) = 0 then exit; end if;
     v_card := p_state->'deck'->0;
     p_state := jsonb_set(p_state, '{dealer}', (p_state->'dealer') || jsonb_build_array(v_card));
     p_state := jsonb_set(p_state, '{deck}', (p_state->'deck') - 0);
@@ -120,7 +121,8 @@ begin
   v_state := jsonb_build_object(
     'player', jsonb_build_array(v_deck->0, v_deck->2),
     'dealer', jsonb_build_array(v_deck->1, v_deck->3),
-    'deck', v_deck - 0 - 0 - 0 - 0);
+    'deck', (select coalesce(jsonb_agg(card order by ord), '[]'::jsonb)
+      from jsonb_array_elements(v_deck) with ordinality as d(card, ord) where ord > 4));
   v_player_total := public.blackjack_total(v_state->'player');
   v_dealer_total := public.blackjack_total(v_state->'dealer');
   if v_player_total = 21 then
@@ -185,7 +187,8 @@ language plpgsql set search_path = '' as $$
 declare r public.blackjack_rounds;
 begin
   select * into r from public.blackjack_rounds where player_id = p_player order by id desc limit 1;
-  return jsonb_build_object('round', case when r.id is null then null else public.blackjack_round_json(r, r.status <> 'active') end);
+  return jsonb_build_object('round', case when r.id is null then null else public.blackjack_round_json(r, r.status <> 'active') end,
+    'state', public.get_state(p_player));
 end $$;
 
 revoke all on function public.blackjack_card(integer), public.blackjack_total(jsonb), public.blackjack_dealer_play(jsonb), public.blackjack_outcome(jsonb), public.blackjack_round_json(public.blackjack_rounds, boolean), public.blackjack_response(public.blackjack_rounds, boolean), public.blackjack_start(uuid, uuid), public.blackjack_hit(uuid, bigint, uuid), public.blackjack_stand(uuid, bigint, uuid), public.blackjack_info(uuid) from public, anon, authenticated;

@@ -144,6 +144,25 @@ test('solo choices and multiplier settle through the server once', async () => {
   assert.equal(repeat.state.player.xp, 20)
 })
 
+test('blackjack dealer consumes cards from the queue until 17', async () => {
+  const state = {
+    player: [],
+    dealer: [
+      { rank: '10', suit: 'spades', value: 10 },
+      { rank: '2', suit: 'hearts', value: 2 },
+    ],
+    deck: [
+      { rank: '3', suit: 'clubs', value: 3 },
+      { rank: '4', suit: 'diamonds', value: 4 },
+      { rank: '5', suit: 'spades', value: 5 },
+    ],
+  }
+  const final = await action('blackjack_dealer_play', [state])
+  assert.equal(final.dealer.length, 4)
+  assert.equal(final.deck.length, 1)
+  assert.equal(await action('blackjack_total', [final.dealer]), 19)
+})
+
 test('blackjack deals a unique server hand and settles hit/stand idempotently', async () => {
   const p = await player()
   const started = await action('blackjack_start', [p, randomUUID()])
