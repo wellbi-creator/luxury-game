@@ -3226,3 +3226,54 @@ h3 {
 .public-profile-stats b { color:#f0d99a; font:22px Georgia,serif; }
 .public-profile-date { display:block; margin-top:16px; color:#99939d; font-size:11px; text-align:center; }
 @media(max-width:390px) { .friend-identity { gap:8px; } }
+
+/* LUX CARDS album */
+.lux-album-view { padding-bottom: 20px; }
+.lux-album-heading { margin-bottom: 16px; }
+.lux-album-heading .lux-album-count { margin-left: auto; color: var(--gold2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lux-album-hero { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: 18px; min-height: 186px; padding: 24px 20px; border: 1px solid #ffffff18; border-radius: 22px; background: radial-gradient(circle at 84% 46%, #47371e 0, #1c1813 18%, transparent 47%), linear-gradient(125deg, #18181c, #0d0d0f 72%); box-shadow: inset 0 1px #ffffff0b, 0 18px 45px #0005; }
+.lux-album-hero:after { content: ''; position: absolute; width: 190px; height: 190px; right: -46px; bottom: -70px; border: 1px solid #d6b56d40; border-radius: 50%; box-shadow: 0 0 0 18px #d6b56d09, 0 0 0 38px #d6b56d05; }
+.lux-album-hero h1 { position: relative; z-index: 1; margin: 9px 0 10px; font-size: 28px; }
+.lux-album-hero h1 em { color: var(--gold2); font-family: Georgia, serif; font-weight: 400; }
+.lux-album-hero p { position: relative; z-index: 1; max-width: 285px; color: #b4b0aa; font-size: 12px; line-height: 1.5; }
+.lux-album-seal { position: relative; z-index: 1; flex: none; align-self: center; display: grid; place-items: center; width: 82px; height: 82px; padding-top: 4px; border: 1px solid #d6b56d80; border-radius: 50%; color: var(--gold2); font-family: Georgia, serif; font-size: 30px; line-height: .7; text-align: center; box-shadow: inset 0 0 0 5px #d6b56d0d, 0 0 36px #d6b56d18; }
+.lux-album-seal small { font-family: inherit; font-size: 7px; letter-spacing: 2px; }
+.lux-album-progress { margin: 13px 0; padding: 14px 15px; border: 1px solid #ffffff12; border-radius: 15px; background: #ffffff05; }
+.lux-album-progress > div { display: flex; justify-content: space-between; color: #8e8b91; font-size: 9px; letter-spacing: 1.2px; }
+.lux-album-progress > div b { color: var(--gold2); font-size: 12px; }
+.lux-album-progress > i { display: block; height: 4px; margin: 10px 0 7px; overflow: hidden; border-radius: 10px; background: #ffffff0c; }
+.lux-album-progress > i b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b78d45, var(--gold2)); }
+.lux-album-progress small { color: #6f6d74; font-size: 10px; }
+.lux-album-search { display: flex; align-items: center; gap: 9px; height: 45px; margin: 10px 0 8px; padding: 0 13px; border: 1px solid #ffffff14; border-radius: 13px; background: #ffffff07; color: #99959a; }
+.lux-album-search > span { font-size: 21px; line-height: 1; }
+.lux-album-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px; }
+.lux-album-search input::placeholder { color: #747177; }
+.lux-album-search button { border: 0; background: transparent; color: #9c989d; font-size: 20px; }
+.lux-album-filters { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.lux-album-filters select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #ffffff12; border-radius: 10px; background: #17171a; color: #b7b2aa; font: inherit; font-size: 11px; }
+.lux-album-series-list { display: flex; gap: 7px; margin: 12px 0 14px; overflow-x: auto; scrollbar-width: none; }
+.lux-album-series-list::-webkit-scrollbar { display: none; }
+.lux-series-pill { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #ffffff12; border-radius: 999px; background: #ffffff05; color: #9c989d; font: inherit; font-size: 9px; letter-spacing: .7px; white-space: nowrap; }
+.lux-series-pill b { color: var(--gold2); font-size: 10px; }
+.lux-album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lux-album-tile { min-width: 0; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--rarity-tint) 32%, #ffffff12); border-radius: 14px; background: #151518; box-shadow: inset 0 1px #ffffff09, 0 10px 23px #0003; text-align: left; transition: transform .18s ease, border-color .18s ease; }
+.lux-album-tile:active { transform: scale(.97); }
+.lux-album-art { position: relative; aspect-ratio: 2 / 3; overflow: hidden; background: #111; }
+.lux-album-art:after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 42%, #09090bd9 100%); pointer-events: none; }
+.lux-album-art img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.76) contrast(1.08); }
+.lux-album-lock { position: absolute; z-index: 1; top: 7px; right: 7px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid color-mix(in srgb, var(--rarity-tint) 50%, transparent); border-radius: 50%; background: #0b0b0db8; color: var(--rarity-tint); font-size: 13px; }
+.lux-album-tile-copy { min-height: 53px; padding: 8px 9px 9px; }
+.lux-album-tile-copy strong { display: block; overflow: hidden; color: #e9e4dc; font-size: 10px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.lux-album-tile-copy span { display: block; margin-top: 4px; color: var(--rarity-tint); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; }
+.lux-album-empty { display: grid; place-items: center; gap: 5px; min-height: 180px; color: #77737b; text-align: center; }
+.lux-album-empty span { color: var(--gold); font-size: 28px; }
+.lux-album-empty b { color: #b8b2a8; font-size: 13px; }
+.lux-album-empty small { font-size: 11px; }
+.lux-card-detail { max-height: calc(100svh - 32px); overflow-y: auto; }
+.lux-detail-art { width: min(100%, 250px); aspect-ratio: 2 / 3; margin: 0 auto 17px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--rarity-tint) 52%, #ffffff14); border-radius: 16px; box-shadow: 0 0 38px color-mix(in srgb, var(--rarity-tint) 18%, transparent); }
+.lux-detail-art img { width: 100%; height: 100%; object-fit: cover; }
+.lux-card-detail h2 { margin: 7px 0 12px; }
+.lux-detail-status { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #ffffff12; border-bottom: 1px solid #ffffff12; color: #9b9690; font-size: 9px; letter-spacing: .9px; }
+.lux-detail-status b { color: var(--rarity-tint); font-size: 8px; font-weight: 500; text-align: right; }
+.lux-card-detail p { margin-top: 13px; color: #9e9aa0; font-size: 12px; line-height: 1.5; }
+@media (max-width: 380px) { .lux-album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lux-album-hero { padding: 21px 16px; } .lux-album-hero h1 { font-size: 24px; } .lux-album-seal { width: 70px; height: 70px; } }
