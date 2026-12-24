@@ -175,6 +175,22 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
         : null,
   ],
   inventory: ['get_inventory', () => ({})],
+  lux_cards_album: ['lux_cards_album', () => ({})],
+  lux_cards_pin: [
+    'lux_cards_pin',
+    (b) => id(b.collectionId) && (b.slot === 1 || b.slot === 2)
+      ? { p_collection: b.collectionId, p_slot: b.slot } : null,
+  ],
+  lux_cards_upgrade: [
+    'lux_cards_upgrade',
+    (b) => id(b.collectionId) && (b.payment === 'duplicates' || b.payment === 'fragments') && uuid(b.requestId)
+      ? { p_collection: b.collectionId, p_payment: b.payment, p_request: b.requestId } : null,
+  ],
+  lux_cards_exchange: [
+    'lux_cards_exchange_duplicates',
+    (b) => Array.isArray(b.duplicateIds) && b.duplicateIds.length >= 1 && b.duplicateIds.length <= 100 && b.duplicateIds.every(id) && uuid(b.requestId)
+      ? { p_duplicate_ids: b.duplicateIds, p_request: b.requestId } : null,
+  ],
   tasks: ['get_tasks', () => ({})],
   claim_task: [
     'claim_task',
@@ -211,6 +227,7 @@ const KNOWN_ERRORS = [
   'insufficient_lux',
   'daily_used',
   'case_not_found',
+  'lux_card_bad_slot', 'lux_card_not_owned', 'lux_card_bad_request', 'lux_card_bad_duplicates', 'lux_card_max_level', 'lux_card_insufficient_duplicates', 'lux_card_insufficient_fragments',
   'wheel_used',
   'daily_required',
   'round_active',

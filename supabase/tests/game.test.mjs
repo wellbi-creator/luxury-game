@@ -643,3 +643,56 @@ test('LUX CARDS foundation keeps collection storage isolated and enforces one or
   assert.equal(await scalar('select count(*)::int as value from public.lux_card_duplicates where player_id=$1', [p]), 2)
   assert.equal(await scalar('select count(*)::int as value from public.player_items where player_id=$1', [p]), 0)
 })
+
+test('LUX CARDS launch catalogue defines 112 unique identities across four series and seven rarities', async () => {
+  assert.equal(await scalar("select count(*)::int as value from public.lux_card_catalog where id <> 'fixture_card_one'"), 112)
+  const matrix = (await db.query("select series_id,rarity_id,count(*)::int as n from public.lux_card_catalog where id <> 'fixture_card_one' group by series_id,rarity_id")).rows
+  assert.equal(matrix.length, 28)
+  assert.ok(matrix.every(x => x.n === 4))
+  assert.equal(await scalar("select count(distinct title)::int as value from public.lux_card_catalog where id <> 'fixture_card_one'"),112)
+})
+
+test('LUX CARDS album is server-derived, pin slots are capped at two and owned only', async () => {
+  const p = await player()
+  const cardId = 'fixture_card_one'
+  const original = (await db.query("insert into public.lux_card_collection(player_id,card_id,source) values($1,$2,'case') returning id", [p,cardId])).rows[0].id
+  const album = await action('lux_cards_album', [p])
+  const entry = album.cards.find(x => x.id === cardId)
+  assert.equal(entry.owned, true)
+  assert.equal(entry.level, 1)
+  assert.equal(album.cards.length, 113) // includes the isolated fixture card created by prior tests
+  await action('lux_cards_pin', [p,original,1])
+  assert.equal((await action('lux_cards_album',[p])).cards.find(x=>x.id===cardId).pinnedSlot,1)
+  await assert.rejects(action('lux_cards_pin',[p,999999,2]),/lux_card_not_owned/)
+  await assert.rejects(action('lux_cards_pin',[p,original,3]),/lux_card_bad_slot/)
+})
+
+test('LUX CARDS duplicate exchange is atomic, idempotent and cannot consume originals', async () => {
+  const p = await player(), request = randomUUID(), cardId='fixture_card_one'
+  const original = (await db.query("insert into public.lux_card_collection(player_id,card_id,source) values($1,$2,'case') returning id", [p,cardId])).rows[0].id
+  const copies = (await db.query("insert into public.lux_card_duplicates(collection_id,player_id,card_id,source) values($1,$2,$3,'case'),($1,$2,$3,'case') returning id", [original,p,cardId])).rows.map(x=>x.id)
+  const first = await action('lux_cards_exchange_duplicates',[p,copies,request])
+  const retry = await action('lux_cards_exchange_duplicates',[p,copies,request])
+  assert.deepEqual(first,retry)
+  assert.equal(first.exchanged,2)
+  assert.equal(first.fragments,10)
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_duplicates where player_id=$1',[p]),0)
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_collection where player_id=$1',[p]),1)
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_fragment_ledger where player_id=$1',[p]),1)
+})
+
+test('LUX CARDS upgrade uses the current-level table and mutually exclusive payment', async () => {
+  const p = await player(), cardId='fixture_card_one'
+  const collection = (await db.query("insert into public.lux_card_collection(player_id,card_id,source) values($1,$2,'case') returning id",[p,cardId])).rows[0].id
+  const copy=(await db.query("insert into public.lux_card_duplicates(collection_id,player_id,card_id,source) values($1,$2,$3,'case') returning id",[collection,p,cardId])).rows[0].id
+  const first=await action('lux_cards_upgrade',[p,collection,'duplicates',randomUUID()])
+  assert.equal(first.level,2)
+  assert.equal(first.duplicatesSpent,1)
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_duplicates where id=$1',[copy]),0)
+  await db.query('insert into public.lux_card_fragment_wallet(player_id,balance) values($1,10)',[p])
+  const second=await action('lux_cards_upgrade',[p,collection,'fragments',randomUUID()])
+  assert.equal(second.level,3)
+  assert.equal(second.fragmentsSpent,10)
+  assert.equal(await scalar('select balance as value from public.lux_card_fragment_wallet where player_id=$1',[p]),0)
+  assert.equal(await scalar('select count(*)::int as value from public.lux_card_upgrade_history where player_id=$1',[p]),2)
+})

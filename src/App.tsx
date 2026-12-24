@@ -8,12 +8,14 @@ import { taskApi, type Task } from './task-api'
 import { gameApi, type Inventory } from './game-api'
 import { Art, rarityColors } from './Art'
 import { FriendsPanel } from './Friends'
+import { LuxCardsAlbum } from './LuxCardsAlbum'
 import './styles.css'
-type Tab = 'home' | 'modes' | 'tasks' | 'rating' | 'profile'
-const TABS: [Tab, string, 'home' | 'modes' | 'tasks' | 'rating' | 'profile'][] =
+type Tab = 'home' | 'modes' | 'cards' | 'tasks' | 'rating' | 'profile'
+const TABS: [Tab, string, 'home' | 'modes' | 'cards' | 'tasks' | 'rating' | 'profile'][] =
   [
     ['home', 'Главная', 'home'],
     ['modes', 'Режимы', 'modes'],
+    ['cards', 'Карты', 'cards'],
     ['tasks', 'Задания', 'tasks'],
     ['rating', 'Рейтинг', 'rating'],
     ['profile', 'Профиль', 'profile'],
@@ -339,6 +341,8 @@ export function App() {
         )}
         {tab === 'modes' ? (
           <Game onBack={() => go('home')} onState={updateState} />
+        ) : tab === 'cards' ? (
+          <LuxCardsAlbum onBack={() => go('home')} />
         ) : (
           <>
             <header className="topbar">
@@ -488,11 +492,11 @@ export function App() {
                   </button>
                   <button
                     className="quick-card collection-quick"
-                    onClick={() => go('modes')}
+                    onClick={() => go('cards')}
                   >
                     <div className="quick-icon">✧</div>
-                    <span className="eyebrow">СОБИРАЙ РЕДКОЕ</span>
-                    <b>Найти трофей</b>
+                    <span className="eyebrow">LUX CARDS · 112</span>
+                    <b>Открыть альбом</b>
                     <i>↗</i>
                   </button>
                 </div>
