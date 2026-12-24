@@ -116,7 +116,7 @@ export function FriendsPanel() {
             id="friends-query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="LUXURY ID или @username"
+            placeholder="Ник или LUXURY ID"
             maxLength={48}
             autoComplete="off"
           />
