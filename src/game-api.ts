@@ -133,6 +133,16 @@ export const errors: Record<string, string> = {
   telegram_required: 'Для этой операции откройте LUXURY в Telegram.',
   task_not_found: 'Задание больше недоступно.',
   task_not_complete: 'Сначала выполни условие задания.',
+  lux_room_already_joined: 'Сначала выйди из своей комнаты.',
+  lux_room_not_found: 'Комната не найдена. Проверь код.',
+  lux_room_full: 'В комнате уже четыре игрока.',
+  lux_room_bad_code: 'Введи код комнаты из 12 знаков.',
+  lux_room_in_match:
+    'Партия уже идёт. Войти или выйти можно после её окончания.',
+  lux_card_illegal: 'Эту карту нельзя сыграть.',
+  lux_card_host_only: 'Начать партию может только ведущий.',
+  lux_card_need_players: 'Для партии нужны минимум два игрока.',
+  lux_card_not_turn: 'Сейчас ход другого игрока.',
 }
 export const errorText = (e: unknown) =>
   errors[e instanceof ApiError ? e.code : ''] ??

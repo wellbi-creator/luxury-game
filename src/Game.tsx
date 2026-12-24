@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { State } from './api'
 import { Icon, Lux } from './icons'
 import { Art, rarityColors } from './Art'
+import { LuxCards } from './LuxCards'
 import {
   CaseReel,
   makeReel,
@@ -32,6 +33,7 @@ type Screen =
   | 'hub'
   | 'cards'
   | 'blackjack'
+  | 'luxCards'
   | 'rouletteHub'
   | 'cases'
   | 'inventory'
@@ -101,6 +103,7 @@ const titleFor: Record<Screen, string> = {
   hub: 'Режимы',
   cards: 'Карты',
   blackjack: 'Blackjack',
+  luxCards: 'LUX CARDS',
   rouletteHub: 'Рулетка',
   cases: 'Кейсы',
   inventory: 'Коллекция',
@@ -1485,9 +1488,11 @@ function BlackjackScene({ onBack, onState }: Props) {
 function CardsHub({
   onBack,
   onBlackjack,
+  onLuxCards,
 }: {
   onBack: () => void
   onBlackjack: () => void
+  onLuxCards: () => void
 }) {
   const cards = [
     {
@@ -1508,7 +1513,7 @@ function CardsHub({
       icon: '✦',
       name: 'LUX CARDS',
       desc: 'Собственная игра на сброс карт в стиле LUXURY.',
-      tag: 'ПЛАНИРУЕТСЯ',
+      tag: 'ПРИВАТНЫЕ ПАРТИИ · 2–4',
       tone: 'violet',
     },
   ]
@@ -1523,7 +1528,7 @@ function CardsHub({
           <h2>Карты</h2>
         </div>
         <span className="online-pill">
-          <i /> ROADMAP
+          <i /> КАРТОЧНЫЙ КЛУБ
         </span>
       </div>
       <div className="section-intro">
@@ -1534,17 +1539,23 @@ function CardsHub({
           <em>Один стиль.</em>
         </h3>
         <p>
-          Карточные режимы пока проектируются как отдельная серверная механика.
-          Здесь они уже собраны в одном месте и не маскируются под готовые игры.
+          Сыграй против дилера в Blackjack или собери друзей за приватным столом
+          LUX CARDS. Дурак пока в планах.
         </p>
       </div>
       <div className="card-games-list">
         {cards.map((c) => (
           <button
-            className={`card-game-card ${c.tone} ${c.name === 'Blackjack' ? 'is-ready' : ''}`}
+            className={`card-game-card ${c.tone} ${c.name !== 'Дурак' ? 'is-ready' : ''}`}
             key={c.name}
-            onClick={c.name === 'Blackjack' ? onBlackjack : undefined}
-            disabled={c.name !== 'Blackjack'}
+            onClick={
+              c.name === 'Blackjack'
+                ? onBlackjack
+                : c.name === 'LUX CARDS'
+                  ? onLuxCards
+                  : undefined
+            }
+            disabled={c.name === 'Дурак'}
           >
             <div className="card-game-mark">{c.icon}</div>
             <div>
@@ -1553,7 +1564,7 @@ function CardsHub({
               <p>{c.desc}</p>
             </div>
             <span className="roadmap-dot">
-              {c.name === 'Blackjack' ? '↗' : '•'}
+              {c.name !== 'Дурак' ? '↗' : '•'}
             </span>
           </button>
         ))}
@@ -1561,8 +1572,8 @@ function CardsHub({
       <div className="glass-note">
         <i>◈</i>
         <span>
-          В следующем серверном этапе: комнаты, синхронизация ходов и проверка
-          правил на сервере. LUX не списывается за обычные партии.
+          Сервер проверяет ходы и определяет результат. Партии без ставок и
+          списаний LUX.
         </span>
       </div>
     </section>
@@ -1755,10 +1766,16 @@ export function Game({ onBack, onState }: Props) {
             </span>
           </div>
         </>
+      ) : screen === 'luxCards' ? (
+        <LuxCards onBack={() => void go('cards')} />
       ) : screen === 'blackjack' ? (
         <BlackjackScene onBack={back} onState={onState} />
       ) : screen === 'cards' ? (
-        <CardsHub onBack={back} onBlackjack={() => void go('blackjack')} />
+        <CardsHub
+          onBack={back}
+          onBlackjack={() => void go('blackjack')}
+          onLuxCards={() => void go('luxCards')}
+        />
       ) : screen === 'rouletteHub' ? (
         <RouletteHub onBack={back} onOpen={(next) => void go(next)} />
       ) : screen === 'cases' ? (

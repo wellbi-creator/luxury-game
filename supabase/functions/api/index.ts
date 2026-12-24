@@ -90,6 +90,30 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
         ? { p_round: b.roundId, p_request: b.requestId }
         : null,
   ],
+  lux_card_lobby: ['lux_card_lobby', () => ({})],
+  lux_card_create: ['lux_card_create', () => ({})],
+  lux_card_join: [
+    'lux_card_join',
+    (b) => typeof b.code === 'string' && /^[0-9A-F]{12}$/.test(b.code)
+      ? { p_code: b.code } : null,
+  ],
+  lux_card_leave: [
+    'lux_card_leave',
+    (b) => uuid(b.membershipId) ? { p_membership: b.membershipId } : null,
+  ],
+  lux_card_start: [
+    'lux_card_start',
+    (b) => uuid(b.membershipId) && uuid(b.requestId)
+      ? { p_membership: b.membershipId, p_request: b.requestId } : null,
+  ],
+  lux_card_move: [
+    'lux_card_move',
+    (b) => uuid(b.matchId) && Number.isSafeInteger(b.version) &&
+      (b.version as number) >= 0 && (b.version as number) <= 2147483647 &&
+      (b.cardId === null || text(b.cardId, 24)) &&
+      (b.symbol === null || text(b.symbol, 8))
+      ? { p_match: b.matchId, p_version: b.version, p_card: b.cardId, p_symbol: b.symbol } : null,
+  ],
   inventory: ['get_inventory', () => ({})],
   tasks: ['get_tasks', () => ({})],
   claim_task: [
@@ -125,6 +149,15 @@ const KNOWN_ERRORS = [
   'bad_choice',
   'task_not_found',
   'task_not_complete',
+  'lux_room_already_joined',
+  'lux_room_not_found',
+  'lux_room_full',
+  'lux_room_bad_code',
+  'lux_room_in_match',
+  'lux_card_illegal',
+  'lux_card_host_only',
+  'lux_card_need_players',
+  'lux_card_not_turn',
 ]
 
 async function rpc<T>(name: string, args: Body): Promise<T> {
