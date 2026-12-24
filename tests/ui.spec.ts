@@ -53,6 +53,28 @@ test('mobile narrow layout', async ({ page }) => {
   }
 })
 
+test("profile friends section explains Telegram sign-in in browser demo", async ({
+  page,
+}) => {
+  await page.route("https://telegram.org/**", (r) => r.abort());
+  await page.goto("/");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "×", exact: true })
+    .click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Профиль", exact: true })
+    .click();
+  await page.getByRole("button", { name: "ДРУЗЬЯ" }).click();
+  await expect(page.getByText("Играй вместе.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Открой приложение в Telegram, чтобы искать игроков и управлять заявками.",
+    ),
+  ).toBeVisible();
+});
+
 test('case retries preserve request identity and show server result', async ({
   page,
 }) => {

@@ -7,6 +7,7 @@ import { errorText } from './game-api'
 import { taskApi, type Task } from './task-api'
 import { gameApi, type Inventory } from './game-api'
 import { Art, rarityColors } from './Art'
+import { FriendsPanel } from './Friends'
 import './styles.css'
 type Tab = 'home' | 'modes' | 'tasks' | 'rating' | 'profile'
 const TABS: [Tab, string, 'home' | 'modes' | 'tasks' | 'rating' | 'profile'][] =
@@ -197,7 +198,7 @@ export function App() {
     [tasks, setTasks] = useState<Task[] | null>(null),
     [taskError, setTaskError] = useState(''),
     [taskBusy, setTaskBusy] = useState<string | null>(null),
-    [profileSection, setProfileSection] = useState<'history' | 'collection'>(
+    [profileSection, setProfileSection] = useState<'history' | 'collection' | 'friends'>(
       'history',
     ),
     [inventory, setInventory] = useState<Inventory | null>(null),
@@ -610,9 +611,17 @@ export function App() {
                     >
                       КОЛЛЕКЦИЯ
                     </button>
+                    <button
+                      className={profileSection === 'friends' ? 'active' : ''}
+                      onClick={() => setProfileSection('friends')}
+                    >
+                      ДРУЗЬЯ
+                    </button>
                   </div>
                 </div>
-                {profileSection === 'history' ? (
+                {profileSection === 'friends' ? (
+                  <FriendsPanel />
+                ) : profileSection === 'history' ? (
                   <>
                     <div className="section-heading">
                       <div>

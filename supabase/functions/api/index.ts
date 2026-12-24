@@ -180,6 +180,16 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
     'claim_task',
     (b) => (text(b.taskId) ? { p_task: b.taskId } : null),
   ],
+  social_state: ['social_state', () => ({})],
+  social_search: [
+    'social_search',
+    (b) => (text(b.query, 48) && b.query.trim().length >= 2 ? { p_query: b.query.trim() } : null),
+  ],
+  social_change: [
+    'social_change',
+    (b) => uuid(b.targetId) && ['send','accept','decline','cancel','remove','block','unblock'].includes(String(b.change))
+      ? { p_action: b.change, p_target: b.targetId } : null,
+  ],
   upgrade: [
     'upgrade_item',
     (b) =>
@@ -232,6 +242,9 @@ const KNOWN_ERRORS = [
   'durak_cannot_beat',
   'durak_cannot_transfer',
   'durak_bad_action',
+  'social_self', 'social_player_not_found', 'social_blocked', 'social_already_friends',
+  'social_incoming_exists', 'social_request_exists', 'social_request_missing',
+  'social_not_friends', 'social_not_blocked', 'social_bad_action',
 ]
 
 async function rpc<T>(name: string, args: Body): Promise<T> {

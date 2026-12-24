@@ -188,7 +188,7 @@ test('all application tables use RLS; private RPCs are restricted to the service
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 22)
+  assert.equal(rows.length, 25)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
@@ -553,3 +553,61 @@ test('Durak server validates attacks, beats, take, finish and turn ownership', a
   assert.equal(taken.attacker, 0)
   assert.equal(taken.defender, 1)
 })
+
+test("social search, friend requests, removal and blocking stay private and consistent", async () => {
+  const a = await player(),
+    b = await player(),
+    c = await player();
+  await db.query(`update public.players set username=$2 where telegram_id=$1`, [
+    id - 1,
+    "luxe_friend",
+  ]);
+  const search = await action("social_search", [a, "luxe"]);
+  assert.ok(search.players.some((x) => x.id === b && x.relation === "none"));
+  assert.equal((await action("social_search", [a, "x"])).players.length, 0);
+  await action("social_change", [a, "send", b]);
+  assert.equal(
+    (
+      await action("social_search", [
+        b,
+        (
+          await db.query("select public_id from public.players where id=$1", [
+            a,
+          ])
+        ).rows[0].public_id,
+      ])
+    ).players[0].relation,
+    "incoming",
+  );
+  assert.equal((await action("social_state", [b])).incoming.length, 1);
+  await assert.rejects(
+    action("social_change", [a, "send", b]),
+    /social_request_exists/,
+  );
+  const accepted = await action("social_change", [b, "accept", a]);
+  assert.equal(accepted.friends.length, 1);
+  assert.equal((await action("social_state", [a])).friends.length, 1);
+  await action("social_change", [a, "remove", b]);
+  await action("social_change", [b, "send", a]);
+  await action("social_change", [a, "block", b]);
+  assert.equal((await action("social_state", [a])).blocked.length, 1);
+  assert.equal((await action("social_state", [a])).incoming.length, 0);
+  assert.equal(
+    (await action("social_search", [a, "luxe"])).players.some(
+      (x) => x.id === b,
+    ),
+    false,
+  );
+  await assert.rejects(
+    action("social_change", [b, "send", a]),
+    /social_blocked/,
+  );
+  await action("social_change", [a, "unblock", b]);
+  await action("social_change", [b, "send", c]);
+  await action("social_change", [c, "decline", b]);
+  assert.equal((await action("social_state", [c])).incoming.length, 0);
+  await action("social_change", [b, "send", c]);
+  await action("social_change", [b, "cancel", c]);
+  assert.equal((await action("social_state", [b])).outgoing.length, 0);
+  await assert.rejects(action("social_change", [a, "send", a]), /social_self/);
+});
