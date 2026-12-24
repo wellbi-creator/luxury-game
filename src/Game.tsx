@@ -31,6 +31,7 @@ type Props = { onBack: () => void; onState: (s: State) => void }
 type Screen =
   | 'hub'
   | 'cards'
+  | 'blackjack'
   | 'rouletteHub'
   | 'cases'
   | 'inventory'
@@ -99,6 +100,7 @@ const modes: {
 const titleFor: Record<Screen, string> = {
   hub: 'Режимы',
   cards: 'Карты',
+  blackjack: 'Blackjack',
   rouletteHub: 'Рулетка',
   cases: 'Кейсы',
   inventory: 'Коллекция',
@@ -1290,7 +1292,203 @@ function WheelScreen({
     </>
   )
 }
-function CardsHub({ onBack }: { onBack: () => void }) {
+function BlackjackScene({ onBack, onState }: Props) {
+  const [round, setRound] = useState<
+    import('./game-api').BlackjackRound | null
+  >(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const sync = (response: import('./game-api').BlackjackResponse) => {
+    setRound(response.round)
+    onState(response.state)
+  }
+  const load = useCallback(async () => {
+    if (isDemo) return
+    try {
+      sync(await gameApi.blackjack())
+    } catch (e) {
+      setErr(errorText(e))
+    }
+  }, [])
+  useEffect(() => {
+    void load()
+  }, [load])
+  const start = async () => {
+    if (busy || isDemo) return
+    setBusy(true)
+    setErr('')
+    try {
+      sync(await gameApi.blackjackStart(requestId('blackjack-start')))
+      clearRequest('blackjack-start')
+    } catch (e) {
+      setErr(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const move = async (kind: 'hit' | 'stand') => {
+    if (!round || !round.active || busy || isDemo) return
+    setBusy(true)
+    setErr('')
+    const key = `blackjack-${kind}-${round.id}`
+    try {
+      const request = requestId(key)
+      sync(
+        kind === 'hit'
+          ? await gameApi.blackjackHit(round.id, request)
+          : await gameApi.blackjackStand(round.id, request),
+      )
+      clearRequest(key)
+    } catch (e) {
+      setErr(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const suit: Record<string, string> = {
+    spades: '♠',
+    hearts: '♥',
+    diamonds: '♦',
+    clubs: '♣',
+  }
+  const card = (c: import('./game-api').BlackjackCard, i: number) => (
+    <div
+      className={`bj-card ${c.suit === 'hearts' || c.suit === 'diamonds' ? 'red' : ''} ${c.hidden ? 'hidden' : ''}`}
+      key={`${c.rank}-${c.suit}-${i}`}
+    >
+      {c.hidden ? (
+        'L'
+      ) : (
+        <>
+          <b>{c.rank}</b>
+          <span>{suit[c.suit] ?? c.suit}</span>
+        </>
+      )}
+    </div>
+  )
+  return (
+    <section className="blackjack-view">
+      <div className="screen-heading">
+        <button className="back-btn" onClick={onBack}>
+          <Icon name="back" />
+        </button>
+        <div>
+          <span className="eyebrow">LUXURY · TABLE 21</span>
+          <h2>Blackjack</h2>
+        </div>
+        <span className="online-pill">
+          <i /> SERVER
+        </span>
+      </div>
+      <div className="blackjack-table">
+        <div className="bj-table-mark">21</div>
+        <span className="eyebrow">ПРОТИВ ДИЛЕРА · БЕЗ СТАВОК</span>
+        {!round ? (
+          <div className="bj-welcome">
+            <h3>
+              Твоя рука.
+              <br />
+              <em>Твой ход.</em>
+            </h3>
+            <p>
+              Сервер раздаёт уникальную колоду и проверяет каждый ход. LUX не
+              списывается.
+            </p>
+            <button
+              className="primary-btn"
+              disabled={isDemo || busy}
+              onClick={() => void start()}
+            >
+              {isDemo
+                ? 'Открой в Telegram'
+                : busy
+                  ? 'Раздаём…'
+                  : 'Начать партию'}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="bj-hand dealer">
+              <div className="bj-hand-title">
+                <span>ДИЛЕР</span>
+                <b>{round.dealerTotal ?? '—'}</b>
+              </div>
+              <div className="bj-cards">{round.dealerCards.map(card)}</div>
+            </div>
+            <div className="bj-divider">
+              <i />{' '}
+              <span>
+                {round.active
+                  ? 'ТВОЙ ХОД'
+                  : round.status === 'blackjack'
+                    ? 'BLACKJACK'
+                    : round.status === 'push'
+                      ? 'НИЧЬЯ'
+                      : round.status === 'won'
+                        ? 'ТЫ ВЫИГРАЛ'
+                        : 'РАУНД ЗАВЕРШЁН'}
+              </span>{' '}
+              <i />
+            </div>
+            <div className="bj-hand player">
+              <div className="bj-hand-title">
+                <span>ТВОЯ РУКА</span>
+                <b>{round.playerTotal}</b>
+              </div>
+              <div className="bj-cards">{round.playerCards.map(card)}</div>
+            </div>
+            {round.active ? (
+              <div className="bj-actions">
+                <button
+                  className="outline-btn"
+                  disabled={busy || isDemo}
+                  onClick={() => void move('hit')}
+                >
+                  Взять карту
+                </button>
+                <button
+                  className="primary-btn"
+                  disabled={busy || isDemo}
+                  onClick={() => void move('stand')}
+                >
+                  Хватит
+                </button>
+              </div>
+            ) : (
+              <button
+                className="outline-btn bj-new"
+                disabled={busy || isDemo}
+                onClick={() => void start()}
+              >
+                Новая партия
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {err && (
+        <div className="inline-error" role="alert">
+          {err}
+        </div>
+      )}
+      <div className="glass-note">
+        <i>◈</i>
+        <span>
+          Туз считается за 11 или 1. Дилер берёт до 17. Итог, колода и проверка
+          ходов определяются сервером.
+        </span>
+      </div>
+    </section>
+  )
+}
+
+function CardsHub({
+  onBack,
+  onBlackjack,
+}: {
+  onBack: () => void
+  onBlackjack: () => void
+}) {
   const cards = [
     {
       icon: '♠',
@@ -1303,7 +1501,7 @@ function CardsHub({ onBack }: { onBack: () => void }) {
       icon: '♣',
       name: 'Blackjack',
       desc: 'Карточная партия против дилера с серверным расчётом.',
-      tag: 'ПЛАНИРУЕТСЯ',
+      tag: 'ГОТОВО · SOLO',
       tone: 'gold',
     },
     {
@@ -1342,15 +1540,22 @@ function CardsHub({ onBack }: { onBack: () => void }) {
       </div>
       <div className="card-games-list">
         {cards.map((c) => (
-          <article className={`card-game-card ${c.tone}`} key={c.name}>
+          <button
+            className={`card-game-card ${c.tone} ${c.name === 'Blackjack' ? 'is-ready' : ''}`}
+            key={c.name}
+            onClick={c.name === 'Blackjack' ? onBlackjack : undefined}
+            disabled={c.name !== 'Blackjack'}
+          >
             <div className="card-game-mark">{c.icon}</div>
             <div>
               <span className="eyebrow">{c.tag}</span>
               <h3>{c.name}</h3>
               <p>{c.desc}</p>
             </div>
-            <span className="roadmap-dot">•</span>
-          </article>
+            <span className="roadmap-dot">
+              {c.name === 'Blackjack' ? '↗' : '•'}
+            </span>
+          </button>
         ))}
       </div>
       <div className="glass-note">
@@ -1550,8 +1755,10 @@ export function Game({ onBack, onState }: Props) {
             </span>
           </div>
         </>
+      ) : screen === 'blackjack' ? (
+        <BlackjackScene onBack={back} onState={onState} />
       ) : screen === 'cards' ? (
-        <CardsHub onBack={back} />
+        <CardsHub onBack={back} onBlackjack={() => void go('blackjack')} />
       ) : screen === 'rouletteHub' ? (
         <RouletteHub onBack={back} onOpen={(next) => void go(next)} />
       ) : screen === 'cases' ? (

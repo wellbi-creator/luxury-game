@@ -71,6 +71,25 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
     'spin_wheel',
     (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null),
   ],
+  blackjack: ['blackjack_info', () => ({})],
+  blackjack_start: [
+    'blackjack_start',
+    (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null),
+  ],
+  blackjack_hit: [
+    'blackjack_hit',
+    (b) =>
+      id(b.roundId) && uuid(b.requestId)
+        ? { p_round: b.roundId, p_request: b.requestId }
+        : null,
+  ],
+  blackjack_stand: [
+    'blackjack_stand',
+    (b) =>
+      id(b.roundId) && uuid(b.requestId)
+        ? { p_round: b.roundId, p_request: b.requestId }
+        : null,
+  ],
   inventory: ['get_inventory', () => ({})],
   tasks: ['get_tasks', () => ({})],
   claim_task: [
