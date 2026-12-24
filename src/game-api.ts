@@ -105,6 +105,8 @@ export const errors: Record<string, string> = {
   round_not_found: 'Раунд не найден. Обновите экран.',
   bad_choice: 'Выберите доступный вариант.',
   telegram_required: 'Для этой операции откройте LUXURY в Telegram.',
+  task_not_found: 'Задание больше недоступно.',
+  task_not_complete: 'Сначала выполни условие задания.',
 }
 export const errorText = (e: unknown) =>
   errors[e instanceof ApiError ? e.code : ''] ??

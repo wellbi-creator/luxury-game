@@ -4,6 +4,7 @@ import { Daily } from './Daily'
 import { Icon, Lux } from './icons'
 import { Game } from './Game'
 import { errorText } from './game-api'
+import { taskApi, type Task } from './task-api'
 import './styles.css'
 type Tab = 'home' | 'modes' | 'tasks' | 'rating' | 'profile'
 const TABS: [Tab, string, 'home' | 'modes' | 'tasks' | 'rating' | 'profile'][] =
@@ -19,13 +20,130 @@ const reasons: Record<string, string> = {
   level_up: 'Новый уровень',
   wheel: 'Колесо удачи',
 }
+export function TaskPanel({
+  tasks,
+  error,
+  busy,
+  onClaim,
+}: {
+  tasks: Task[] | null
+  error: string
+  busy: string | null
+  onClaim: (task: Task) => void
+}) {
+  if (isDemo)
+    return (
+      <section className="tasks-view">
+        <div className="tasks-hero">
+          <span className="coming-art">✦</span>
+          <span className="eyebrow">QUESTS · SERVER MODE</span>
+          <h2>
+            Задания, которые
+            <br />
+            <em>двигают игру.</em>
+          </h2>
+          <p>
+            Открой LUXURY из Telegram — прогресс считается только по
+            подтверждённым сервером действиям.
+          </p>
+          <button className="outline-btn" disabled>
+            Открой в Telegram
+          </button>
+        </div>
+      </section>
+    )
+  return (
+    <section className="tasks-view">
+      <div className="tasks-heading">
+        <div>
+          <span className="eyebrow">DAILY · LUXURY</span>
+          <h2>Твои задания</h2>
+          <p>
+            Три шага на сегодня. Сервер обновляет прогресс после каждого
+            действия.
+          </p>
+        </div>
+        <span className="task-reset">
+          СБРОС
+          <br />
+          ПО СЕРВЕРУ
+        </span>
+      </div>
+      {error && (
+        <div className="inline-error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="task-list">
+        {tasks ? (
+          tasks.map((t) => (
+            <article
+              className={`task-card ${t.claimed ? 'claimed' : ''}`}
+              key={t.id}
+            >
+              <div className="task-icon">
+                {t.claimed
+                  ? '✓'
+                  : t.id === 'daily-login'
+                    ? '◒'
+                    : t.id === 'mini-three'
+                      ? '✦'
+                      : '◆'}
+              </div>
+              <div className="task-main">
+                <span className="eyebrow">
+                  {t.kind.toUpperCase()} · {t.progress}/{t.target}
+                </span>
+                <h3>{t.title}</h3>
+                <p>{t.description}</p>
+                <div className="task-progress">
+                  <i
+                    style={{
+                      width: `${Math.min(100, (t.progress / t.target) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="task-reward">
+                <b>+{t.rewardLux}</b>
+                <span>LUX</span>
+                <small>+{t.rewardXp} XP</small>
+                {t.claimed ? (
+                  <strong>ПОЛУЧЕНО</strong>
+                ) : (
+                  <button
+                    disabled={!t.available || busy === t.id}
+                    onClick={() => onClaim(t)}
+                  >
+                    {busy === t.id
+                      ? '…'
+                      : t.available
+                        ? 'Забрать'
+                        : 'В процессе'}
+                  </button>
+                )}
+              </div>
+            </article>
+          ))
+        ) : (
+          <div className="tasks-loading">
+            <div className="loader" />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
 export function App() {
   const [state, setState] = useState<State | null>(null),
     [error, setError] = useState<string | null>(null),
     [tab, setTab] = useState<Tab>('home'),
     [busy, setBusy] = useState(false),
     [modal, setModal] = useState(false),
-    [wheelPrompt, setWheelPrompt] = useState(false)
+    [wheelPrompt, setWheelPrompt] = useState(false),
+    [tasks, setTasks] = useState<Task[] | null>(null),
+    [taskError, setTaskError] = useState(''),
+    [taskBusy, setTaskBusy] = useState<string | null>(null)
   const run = useCallback(async (action: 'state' | 'claim_daily') => {
     setBusy(true)
     setError(null)
@@ -59,6 +177,37 @@ export function App() {
   const updateState = useCallback((s: State) => {
     setState(s)
   }, [])
+  const loadTasks = useCallback(async () => {
+    if (isDemo) return
+    setTaskError('')
+    try {
+      setTasks((await taskApi.list()).tasks)
+    } catch (e) {
+      setTaskError(errorText(e))
+    }
+  }, [])
+  const claimTask = useCallback(
+    async (task: Task) => {
+      if (isDemo || taskBusy) return
+      setTaskBusy(task.id)
+      setTaskError('')
+      try {
+        const next = await taskApi.claim(task.id)
+        setTasks(next.tasks)
+        setState(next.state)
+        tg?.HapticFeedback?.notificationOccurred('success')
+      } catch (e) {
+        setTaskError(errorText(e))
+        void loadTasks()
+      } finally {
+        setTaskBusy(null)
+      }
+    },
+    [loadTasks, taskBusy],
+  )
+  useEffect(() => {
+    if (tab === 'tasks' && !isDemo) void loadTasks()
+  }, [tab, loadTasks])
   useEffect(() => {
     const back = () => setTab('home')
     if (tab === 'home') tg?.BackButton?.hide()
@@ -310,27 +459,12 @@ export function App() {
               </div>
             )}
             {tab === 'tasks' && (
-              <section className="coming-section">
-                <div className="coming-art">✧</div>
-                <span className="eyebrow">QUESTS · IN PROGRESS</span>
-                <h2>
-                  Твоя следующая цель
-                  <br />
-                  уже близко.
-                </h2>
-                <p>
-                  Задания, достижения и сезонные цели появятся здесь. Ежедневная
-                  награда уже работает — забери её на главной.
-                </p>
-                <button className="outline-btn" onClick={() => go('home')}>
-                  На главную ↗
-                </button>
-                <div className="coming-stamp">
-                  COMING
-                  <br />
-                  SOON
-                </div>
-              </section>
+              <TaskPanel
+                tasks={tasks}
+                error={taskError}
+                busy={taskBusy}
+                onClaim={(task) => void claimTask(task)}
+              />
             )}
             {tab === 'rating' && (
               <section className="coming-section rating-coming">
