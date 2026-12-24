@@ -148,7 +148,7 @@ test('all application tables use RLS; private RPCs are restricted to the service
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 13)
+  assert.equal(rows.length, 15)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
@@ -163,4 +163,31 @@ test('all application tables use RLS; private RPCs are restricted to the service
     ),
     true,
   )
+})
+
+test('daily tasks compute progress from server journals and reward exactly once', async () => {
+  const p = await player()
+  const before = await action('get_tasks', [p])
+  assert.equal(before.tasks.length, 3)
+  assert.equal(before.tasks.every(t => t.progress === 0 && !t.available), true)
+  await assert.rejects(action('claim_task', [p, 'daily-login']), /task_not_complete/)
+  await action('claim_daily', [p])
+  const afterDaily = await action('get_tasks', [p])
+  assert.equal(afterDaily.tasks.find(t => t.id === 'daily-login').available, true)
+  const claimed = await action('claim_task', [p, 'daily-login'])
+  assert.equal(claimed.tasks.find(t => t.id === 'daily-login').claimed, true)
+  const retry = await action('claim_task', [p, 'daily-login'])
+  assert.equal(retry.state.player.lux, 80)
+  assert.equal((await db.query("select count(*)::int as count from public.lux_ledger where player_id=$1 and reason='task:daily-login'", [p])).rows[0].count, 1)
+  for (let i = 0; i < 3; i++) await action('play_mini', [p, 'coin', i % 2 ? 'heads' : 'tails', crypto.randomUUID()])
+  const mini = await action('get_tasks', [p])
+  assert.equal(mini.tasks.find(t => t.id === 'mini-three').progress, 3)
+  await action('claim_task', [p, 'mini-three'])
+  await action('apply_lux', [p, 100, 'test_fixture', 'task-case-fund'])
+  await action('open_case', [p, 'standard', crypto.randomUUID()])
+  const caseTasks = await action('get_tasks', [p])
+  assert.equal(caseTasks.tasks.find(t => t.id === 'case-one').available, true)
+  await action('claim_task', [p, 'case-one'])
+  const final = await action('get_tasks', [p])
+  assert.equal(final.tasks.every(t => t.claimed), true)
 })

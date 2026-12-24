@@ -10,16 +10,24 @@ const cors = {
 }
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json' },
+  })
 
-const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-  auth: { persistSession: false },
-})
+const db = createClient(
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  {
+    auth: { persistSession: false },
+  },
+)
 
 type Body = Record<string, unknown>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const uuid = (v: unknown) => typeof v === 'string' && UUID.test(v)
-const text = (v: unknown, max = 64) => typeof v === 'string' && v.length >= 1 && v.length <= max
+const text = (v: unknown, max = 64) =>
+  typeof v === 'string' && v.length >= 1 && v.length <= max
 const id = (v: unknown) => Number.isSafeInteger(v) && (v as number) > 0
 
 // действие -> [функция базы, её аргументы или null, если запрос неверный]
@@ -27,24 +35,77 @@ const ACTIONS: Record<string, [string, (b: Body) => Body | null]> = {
   state: ['get_state', () => ({})],
   claim_daily: ['claim_daily', () => ({})],
   cases: ['get_cases', () => ({})],
-  open_case: ['open_case', (b) => (text(b.caseId) && uuid(b.requestId) ? { p_case: b.caseId, p_request: b.requestId } : null)],
-  rotate_seed: ['rotate_seed', (b) => (text(b.clientSeed) ? { p_client_seed: b.clientSeed } : null)],
+  open_case: [
+    'open_case',
+    (b) =>
+      text(b.caseId) && uuid(b.requestId)
+        ? { p_case: b.caseId, p_request: b.requestId }
+        : null,
+  ],
+  rotate_seed: [
+    'rotate_seed',
+    (b) => (text(b.clientSeed) ? { p_client_seed: b.clientSeed } : null),
+  ],
   mini: ['mini_state', (b) => (text(b.game) ? { p_game: b.game } : null)],
-  play: ['play_mini', (b) => (text(b.game) && text(b.choice) && uuid(b.requestId)
-    ? { p_game: b.game, p_choice: b.choice, p_request: b.requestId } : null)],
-  mult_start: ['mult_start', (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null)],
-  mult_check: ['mult_update', (b) => (id(b.roundId) ? { p_round: b.roundId, p_stop: false } : null)],
-  mult_stop: ['mult_update', (b) => (id(b.roundId) ? { p_round: b.roundId, p_stop: true } : null)],
+  play: [
+    'play_mini',
+    (b) =>
+      text(b.game) && text(b.choice) && uuid(b.requestId)
+        ? { p_game: b.game, p_choice: b.choice, p_request: b.requestId }
+        : null,
+  ],
+  mult_start: [
+    'mult_start',
+    (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null),
+  ],
+  mult_check: [
+    'mult_update',
+    (b) => (id(b.roundId) ? { p_round: b.roundId, p_stop: false } : null),
+  ],
+  mult_stop: [
+    'mult_update',
+    (b) => (id(b.roundId) ? { p_round: b.roundId, p_stop: true } : null),
+  ],
   wheel: ['get_wheel', () => ({})],
-  wheel_spin: ['spin_wheel', (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null)],
+  wheel_spin: [
+    'spin_wheel',
+    (b) => (uuid(b.requestId) ? { p_request: b.requestId } : null),
+  ],
   inventory: ['get_inventory', () => ({})],
-  upgrade: ['upgrade_item', (b) => (id(b.targetId) && Array.isArray(b.materialIds) && b.materialIds.length === 2 &&
-    b.materialIds.every(id) && uuid(b.requestId)
-    ? { p_target: b.targetId, p_materials: b.materialIds, p_request: b.requestId } : null)],
+  tasks: ['get_tasks', () => ({})],
+  claim_task: [
+    'claim_task',
+    (b) => (text(b.taskId) ? { p_task: b.taskId } : null),
+  ],
+  upgrade: [
+    'upgrade_item',
+    (b) =>
+      id(b.targetId) &&
+      Array.isArray(b.materialIds) &&
+      b.materialIds.length === 2 &&
+      b.materialIds.every(id) &&
+      uuid(b.requestId)
+        ? {
+            p_target: b.targetId,
+            p_materials: b.materialIds,
+            p_request: b.requestId,
+          }
+        : null,
+  ],
 }
 const KNOWN_ERRORS = [
-  'insufficient_lux', 'daily_used', 'case_not_found', 'wheel_used', 'daily_required',
-  'round_active', 'round_not_found', 'bad_materials', 'max_level', 'bad_choice',
+  'insufficient_lux',
+  'daily_used',
+  'case_not_found',
+  'wheel_used',
+  'daily_required',
+  'round_active',
+  'round_not_found',
+  'bad_materials',
+  'max_level',
+  'bad_choice',
+  'task_not_found',
+  'task_not_complete',
 ]
 
 async function rpc<T>(name: string, args: Body): Promise<T> {
@@ -61,7 +122,9 @@ Deno.serve(async (req: Request) => {
   if (!botToken) return json({ error: 'bot_token_missing' }, 503)
 
   const header = req.headers.get('authorization') ?? ''
-  const user = header.startsWith('tma ') ? await verifyInitData(header.slice(4), botToken) : null
+  const user = header.startsWith('tma ')
+    ? await verifyInitData(header.slice(4), botToken)
+    : null
   if (!user) return json({ error: 'unauthorized' }, 401)
 
   let body: Body
@@ -71,7 +134,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'bad_request' }, 400)
   }
   const { action } = body
-  if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) return json({ error: 'unknown_action' }, 400)
+  if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action))
+    return json({ error: 'unknown_action' }, 400)
   const [fn, toArgs] = ACTIONS[action]
   const args = toArgs(body)
   if (!args) return json({ error: 'bad_request' }, 400)
@@ -85,13 +149,19 @@ Deno.serve(async (req: Request) => {
       p_photo_url: user.photo_url ?? null,
       p_language_code: user.language_code ?? null,
     })
-    const { data: player, error } = await db.from('players').select('is_banned').eq('id', playerId).single()
+    const { data: player, error } = await db
+      .from('players')
+      .select('is_banned')
+      .eq('id', playerId)
+      .single()
     if (error) throw new Error(error.message)
     if (player.is_banned) return json({ error: 'banned' }, 403)
 
     return json(await rpc(fn, { p_player: playerId, ...args }))
   } catch (e) {
-    const known = KNOWN_ERRORS.find((code) => e instanceof Error && e.message.includes(code))
+    const known = KNOWN_ERRORS.find(
+      (code) => e instanceof Error && e.message.includes(code),
+    )
     if (known) return json({ error: known }, 409)
     console.error(e)
     return json({ error: 'server_error' }, 500)
