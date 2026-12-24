@@ -33,6 +33,25 @@ export type Inventory = {
   history: { itemId: string; from: Rarity; to: Rarity; at: string }[]
 }
 export type Game = 'roulette' | 'coin' | 'guess' | 'multiplier'
+export type BlackjackCard = {
+  rank: string
+  suit: string
+  value: number
+  hidden?: boolean
+}
+export type BlackjackRound = {
+  id: number
+  game: 'blackjack'
+  status: 'active' | 'blackjack' | 'won' | 'lost' | 'push'
+  result: string | null
+  active: boolean
+  playerCards: BlackjackCard[]
+  dealerCards: BlackjackCard[]
+  playerTotal: number
+  dealerTotal: number | null
+  at: string
+}
+export type BlackjackResponse = { round: BlackjackRound | null; state: State }
 export type Round = {
   id: number
   game: Game | 'wheel'
@@ -90,6 +109,13 @@ export const gameApi = {
   stop: (roundId: number) => request<GameResponse>('mult_stop', { roundId }),
   spin: (requestId: string) =>
     request<SpinResponse>('wheel_spin', { requestId }),
+  blackjack: () => request<BlackjackResponse>('blackjack'),
+  blackjackStart: (requestId: string) =>
+    request<BlackjackResponse>('blackjack_start', { requestId }),
+  blackjackHit: (roundId: number, requestId: string) =>
+    request<BlackjackResponse>('blackjack_hit', { roundId, requestId }),
+  blackjackStand: (roundId: number, requestId: string) =>
+    request<BlackjackResponse>('blackjack_stand', { roundId, requestId }),
 }
 export const errors: Record<string, string> = {
   network: 'Нет связи с сервером. Проверьте интернет.',

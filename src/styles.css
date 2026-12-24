@@ -2929,3 +2929,27 @@ h3 {
 .profile-collection-empty .outline-btn { margin-top:8px; }
 .hub-direct-title { display:flex; justify-content:space-between; align-items:center; margin:10px 2px 0; color:#77737b; font-size:9px; }
 .hub-direct-title .eyebrow { color:#cbb274; font-size:7px; }
+.blackjack-view { padding-bottom: 28px; }
+.blackjack-table { position:relative; overflow:hidden; min-height:440px; margin:12px 0 14px; padding:22px 15px 18px; border:1px solid #d6b56d38; border-radius:22px; background:radial-gradient(ellipse at 50% 35%,#24452e55,transparent 68%),linear-gradient(145deg,#171d1b,#101314); box-shadow:inset 0 1px #ffffff10,0 12px 35px #0008; text-align:center; }
+.bj-table-mark { position:absolute; right:15px; top:12px; color:#e1c9822b; font:44px Georgia,serif; font-style:italic; }
+.bj-welcome { max-width:285px; margin:55px auto 0; }
+.bj-welcome h3 { margin:10px 0; font:29px/1.05 Georgia,serif; color:#f1e5c4; }
+.bj-welcome h3 em { color:#e1c982; }
+.bj-welcome p { color:#aaa9a4; font-size:11px; line-height:1.6; margin-bottom:22px; }
+.bj-hand { margin-top:20px; }
+.bj-hand-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; color:#a9a598; font-size:9px; letter-spacing:1.6px; }
+.bj-hand-title b { color:#e4cd8a; font:22px Georgia,serif; letter-spacing:0; }
+.bj-cards { min-height:89px; display:flex; justify-content:center; gap:7px; }
+.bj-card { width:52px; height:72px; display:flex; flex-direction:column; justify-content:space-between; padding:8px 6px; border-radius:7px; background:linear-gradient(145deg,#f8f4e9,#cfc9bc); color:#17151a; box-shadow:3px 4px 0 #0005,0 4px 13px #0005; font-family:Georgia,serif; text-align:left; }
+.bj-card b { font-size:18px; line-height:1; }
+.bj-card span { align-self:center; font-size:28px; line-height:1; }
+.bj-card.red { color:#9d444b; }
+.bj-card.hidden { align-items:center; justify-content:center; color:#e3cf8d; background:repeating-linear-gradient(45deg,#292523,#292523 5px,#201c1d 5px,#201c1d 10px); border:1px solid #d6b56d66; font:27px Georgia,serif; }
+.bj-divider { display:flex; gap:8px; align-items:center; justify-content:center; margin:21px 0 8px; color:#d8bd78; font-size:8px; letter-spacing:1.6px; }
+.bj-divider i { width:27px; height:1px; background:#d6b56d55; }
+.bj-actions { display:flex; gap:9px; margin-top:19px; }
+.bj-actions button { flex:1; }
+.bj-new { margin-top:19px; }
+.card-game-card.is-ready { border-color:#d6b56d48; cursor:pointer; }
+.card-game-card.is-ready:hover { background:linear-gradient(140deg,#28241f,#171519); }
+.card-game-card:disabled { opacity:1; cursor:default; }

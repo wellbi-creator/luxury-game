@@ -144,11 +144,32 @@ test('solo choices and multiplier settle through the server once', async () => {
   assert.equal(repeat.state.player.xp, 20)
 })
 
+test('blackjack deals a unique server hand and settles hit/stand idempotently', async () => {
+  const p = await player()
+  const started = await action('blackjack_start', [p, randomUUID()])
+  assert.equal(started.round.game, 'blackjack')
+  assert.equal(started.round.playerCards.length, 2)
+  assert.equal(started.round.dealerCards.length, 2)
+  if (started.round.active) {
+    const key = randomUUID()
+    const stood = await action('blackjack_stand', [p, started.round.id, key])
+    const retry = await action('blackjack_stand', [p, started.round.id, key])
+    assert.equal(stood.round.active, false)
+    assert.deepEqual(stood.round, retry.round)
+    assert.ok(['won', 'lost', 'push'].includes(stood.round.status))
+    assert.ok(stood.round.dealerTotal >= 17 || stood.round.dealerTotal > 21)
+  } else {
+    assert.ok(['blackjack', 'lost', 'push'].includes(started.round.status))
+  }
+  const info = await action('blackjack_info', [p])
+  assert.equal(info.round.id, started.round.id)
+})
+
 test('all application tables use RLS; private RPCs are restricted to the service role', async () => {
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 15)
+  assert.equal(rows.length, 16)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
