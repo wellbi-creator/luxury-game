@@ -2988,3 +2988,5 @@ h3 {
 .lux-card-rules { max-height:80vh; overflow-y:auto; text-align:left; }
 .lux-card-rules ul { margin:12px 0 0; padding-left:19px; color:#ddd1c2; font-size:13px; line-height:1.55; }
 .lux-card-rules li + li { margin-top:7px; }
+.durak-table-cards{display:grid;gap:7px;min-height:66px;align-content:center;padding:10px;border:1px solid #d6b56d35;border-radius:12px;background:#141118a8}.durak-pair{display:flex;justify-content:center;gap:12px}.durak-face{min-width:54px;display:grid;place-items:center;padding:9px 5px;border:1px solid #c3b29a;border-radius:8px;background:linear-gradient(140deg,#eee1c8,#b9a88f);color:#2a2226;font:20px Georgia,serif}.durak-face[data-suit='hearts'],.durak-face[data-suit='diamonds']{color:#9d3e49}.durak-face.defense{transform:translateY(5px) rotate(5deg);box-shadow:0 4px 12px #0008}.durak-actions{display:flex;gap:7px}
+.durak-variant{display:grid;gap:6px;color:var(--muted);font-size:13px}.durak-variant select{width:100%;padding:10px;border-radius:10px;color:#f0d99a;background:#1c1b1f;border:1px solid #d6b56d55}.durak-view .lux-room-code code{letter-spacing:normal;overflow-wrap:anywhere}.durak-view .lux-card-hand{min-width:0}
