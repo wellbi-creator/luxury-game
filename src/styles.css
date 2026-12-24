@@ -2892,3 +2892,40 @@ h3 {
 .task-reward button:disabled { opacity:.45; }
 .tasks-loading { min-height:220px; display:grid; place-items:center; border:1px solid #ffffff10; border-radius:18px; }
 @media(max-width:350px) { .task-card { grid-template-columns:30px minmax(0,1fr) 62px; gap:6px; padding:10px 8px; } .task-icon { width:28px;height:28px;font-size:13px; } .task-main h3 { font-size:15px; } .task-reward>b { font-size:15px; } }
+
+/* Information architecture: cards and roulette are first-class mode sections. */
+.mode-section { padding-bottom: 28px; }
+.section-intro { margin: 10px 0 18px; padding: 18px 15px; border:1px solid #ffffff12; border-radius:18px; background:radial-gradient(ellipse at 90% 0%,#d6b56d1a,transparent 65%),linear-gradient(145deg,#211f22,#151519); }
+.section-intro h3 { margin:8px 0; font:28px/1.05 Georgia,serif; color:#f2e6c7; }
+.section-intro h3 em { color:#d6b56d; font-style:italic; }
+.section-intro p { margin:0; color:#aaa6ac; font-size:11px; line-height:1.6; max-width:310px; }
+.card-games-list,.roulette-games-list { display:grid; gap:9px; margin-bottom:14px; }
+.card-game-card,.roulette-game-card { width:100%; display:grid; grid-template-columns:44px minmax(0,1fr) 16px; gap:11px; align-items:center; text-align:left; padding:13px 12px; border:1px solid #ffffff13; border-radius:16px; background:linear-gradient(140deg,#211f24,#151519); color:#fff; }
+.card-game-card h3,.roulette-game-card h3 { margin:3px 0 3px; font:19px Georgia,serif; color:#f2e6c7; }
+.card-game-card p,.roulette-game-card p { margin:0; color:#a9a4ac; font-size:10px; line-height:1.4; }
+.card-game-mark { width:42px; height:54px; display:grid; place-items:center; border:1px solid #d6b56d55; border-radius:8px; background:#d6b56d12; color:#e9d492; font:27px Georgia,serif; box-shadow:4px 5px 0 #ffffff08; }
+.card-game-card.blue .card-game-mark { color:#9fc9ed; border-color:#9fc9ed55; background:#9fc9ed12; }
+.card-game-card.violet .card-game-mark { color:#bf9ee7; border-color:#bf9ee755; background:#bf9ee712; }
+.roadmap-dot { color:#8a858c; font-size:22px; }
+.roulette-game-card { grid-template-columns:50px minmax(0,1fr) 16px; }
+.roulette-game-card > b { color:#e1c982; }
+.roulette-art { width:49px; height:49px; display:grid; place-items:center; border-radius:50%; font:26px Georgia; border:1px solid #d6b56d55; background:radial-gradient(circle,#d6b56d33 0 18%,transparent 20% 33%,#d6b56d20 35% 38%,transparent 40%); color:#e7d394; }
+.roulette-art.red { color:#d99292; border-color:#d9929255; background:radial-gradient(circle,#d9929233 0 18%,transparent 20% 33%,#d9929220 35% 38%,transparent 40%); }
+.card-stack-art,.roulette-stack-art { display:grid; place-items:center; color:#e5d08c; font:33px Georgia; border:1px solid #d6b56d45; background:linear-gradient(145deg,#d6b56d20,#d6b56d05); }
+.roulette-stack-art { color:#d99797; }
+.profile-sections-head { margin-top:23px; }
+.profile-segments { display:flex; gap:5px; margin-top:10px; padding:4px; border:1px solid #ffffff12; border-radius:12px; background:#ffffff04; }
+.profile-segments button { flex:1; padding:9px 6px; border:0; border-radius:8px; background:transparent; color:#7e7a82; font-size:9px; letter-spacing:1px; }
+.profile-segments button.active { color:#f0d99a; background:#d6b56d18; box-shadow:inset 0 0 0 1px #d6b56d35; }
+.profile-collection-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; min-height:130px; }
+.profile-item { min-width:0; padding:8px 4px; text-align:center; border:1px solid #ffffff10; border-radius:13px; background:linear-gradient(145deg,#201e22,#151519); }
+.profile-item .art { width:65px; height:55px; margin:auto; }
+.profile-item span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#e5d49d; font-size:9px; }
+.profile-item small { display:block; margin-top:4px; color:#85818a; font-size:7px; }
+.profile-collection-empty,.profile-collection-loading { grid-column:1/-1; min-height:170px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px solid #ffffff10; border-radius:15px; background:#ffffff03; color:#a9a5ac; text-align:center; }
+.profile-collection-empty .art { width:64px; height:56px; }
+.profile-collection-empty b { color:#e5d49d; font:17px Georgia,serif; }
+.profile-collection-empty span { font-size:10px; }
+.profile-collection-empty .outline-btn { margin-top:8px; }
+.hub-direct-title { display:flex; justify-content:space-between; align-items:center; margin:10px 2px 0; color:#77737b; font-size:9px; }
+.hub-direct-title .eyebrow { color:#cbb274; font-size:7px; }
