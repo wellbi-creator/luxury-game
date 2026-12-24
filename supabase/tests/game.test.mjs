@@ -611,3 +611,15 @@ test("social search, friend requests, removal and blocking stay private and cons
   assert.equal((await action("social_state", [b])).outgoing.length, 0);
   await assert.rejects(action("social_change", [a, "send", a]), /social_self/);
 });
+
+test('public profile returns safe fields and hides blocked or self profiles', async () => {
+  const a = await player(), b = await player()
+  const profile = (await action('social_profile', [a, b])).profile
+  assert.equal(profile.name, 'Тест LUXURY')
+  assert.match(profile.publicId, /^LX-/)
+  assert.equal(Object.hasOwn(profile, 'lux'), false)
+  assert.equal((await action('social_profile', [a, a])).profile, null)
+  await action('social_change', [a, 'block', b])
+  assert.equal((await action('social_profile', [a, b])).profile, null)
+  assert.equal((await action('social_profile', [b, a])).profile, null)
+})
