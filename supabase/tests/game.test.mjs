@@ -188,7 +188,7 @@ test('all application tables use RLS; private RPCs are restricted to the service
   const { rows } = await db.query(
     `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r'`,
   )
-  assert.equal(rows.length, 16)
+  assert.equal(rows.length, 19)
   assert.ok(rows.every((t) => t.relrowsecurity))
   for (const role of ['anon', 'authenticated']) {
     const rights = await db.query(
@@ -269,4 +269,173 @@ test('task milestones use cases, mini-games and only free daily wheel spins', as
   const wheel = await action('get_tasks', [p])
   assert.equal(wheel.tasks.find((t) => t.id === 'wheel-7').progress, 1)
   assert.equal(wheel.tasks.find((t) => t.id === 'wheel-7').available, false)
+})
+
+const lc = (id, symbol, kind = 'number', number = 1) => ({
+  id,
+  symbol,
+  kind,
+  number: kind === 'number' ? number : null,
+})
+const setLuxBoard = (code, board) =>
+  db.query(
+    `update public.lux_card_matches set board=$2, due_at=clock_timestamp()+interval '30 seconds' where room_id=(select id from public.lux_card_rooms where code=$1)`,
+    [code, board],
+  )
+
+test('LUX CARDS rooms are private, capped and recoverable; host passes on leave', async () => {
+  const [a, b, c, d, e] = await Promise.all(
+    Array.from({ length: 5 }, () => player()),
+  )
+  const first = (await action('lux_card_create', [a])).room
+  assert.match(first.code, /^[0-9A-F]{12}$/)
+  assert.deepEqual((await action('lux_card_create', [a])).room, first)
+  assert.equal((await action('lux_card_lobby', [b])).room, null)
+  for (const p of [b, c, d]) await action('lux_card_join', [p, first.code])
+  await assert.rejects(
+    action('lux_card_join', [e, first.code]),
+    /lux_room_full/,
+  )
+  assert.equal(
+    (await action('lux_card_leave', [a, first.membershipId])).room,
+    null,
+  )
+  assert.equal((await action('lux_card_lobby', [b])).room.members[0].host, true)
+  assert.equal((await action('lux_card_lobby', [b])).room.members[0].me, true)
+  const back = (await action('lux_card_join', [a, first.code])).room
+  assert.notEqual(back.membershipId, first.membershipId)
+  assert.equal(
+    (await action('lux_card_leave', [a, first.membershipId])).room.membershipId,
+    back.membershipId,
+  )
+  for (const p of [a, b, c, d]) {
+    const { room } = await action('lux_card_lobby', [p])
+    await action('lux_card_leave', [p, room.membershipId])
+  }
+  await assert.rejects(
+    action('lux_card_join', [e, first.code]),
+    /lux_room_not_found/,
+  )
+})
+
+test('LUX CARDS keeps hands private and handles moves, duplicate turns, restore and timeout', async () => {
+  const a = await player(),
+    b = await player(),
+    outsider = await player()
+  const { room } = await action('lux_card_create', [a])
+  const matchId = randomUUID()
+  await assert.rejects(
+    action('lux_card_start', [a, room.membershipId, matchId]),
+    /lux_card_need_players/,
+  )
+  const joined = (await action('lux_card_join', [b, room.code])).room
+  await assert.rejects(
+    action('lux_card_start', [b, joined.membershipId, matchId]),
+    /lux_card_host_only/,
+  )
+  const {
+    room: { match: A },
+  } = await action('lux_card_start', [a, room.membershipId, matchId])
+  const {
+    room: { match: B },
+  } = await action('lux_card_lobby', [b])
+  assert.equal(A.hand.length, 7)
+  assert.equal(B.hand.length, 7)
+  assert.equal(new Set([...A.hand, ...B.hand, A.top].map((c) => c.id)).size, 15)
+  assert.equal(A.seats[1].count, 7)
+  assert.equal(A.deck, undefined)
+  assert.equal(A.seats[1].hand, undefined)
+  assert.equal((await action('lux_card_lobby', [outsider])).room, null)
+  await assert.rejects(
+    action('lux_card_join', [outsider, room.code]),
+    /lux_room_in_match/,
+  )
+  await assert.rejects(
+    action('lux_card_move', [b, matchId, 0, null, null]),
+    /lux_card_not_turn/,
+  )
+  await assert.rejects(
+    action('lux_card_move', [a, matchId, 0, B.hand[0].id, null]),
+    /lux_card_illegal/,
+  )
+  const moved = (await action('lux_card_move', [a, matchId, 0, null, null]))
+    .room.match
+  const duplicate = (await action('lux_card_move', [a, matchId, 0, null, null]))
+    .room.match
+  assert.equal(moved.hand.length, 8)
+  assert.equal(moved.turn, 1)
+  assert.deepEqual(duplicate, moved)
+  await db.query(
+    `update public.lux_card_room_members set seen_at=clock_timestamp()-interval '40 seconds' where player_id=$1`,
+    [b],
+  )
+  const returned = await action('lux_card_lobby', [b])
+  assert.equal(returned.room.match.id, matchId)
+  assert.ok(
+    Date.parse(returned.room.match.seats[1].returnBy) -
+      Date.parse(returned.serverNow) >=
+      59000,
+  )
+  await db.query(
+    `update public.lux_card_matches set due_at=clock_timestamp()-interval '1 second' where id=$1`,
+    [matchId],
+  )
+  const expired = (await action('lux_card_move', [b, matchId, 1, null, null]))
+    .room.match
+  assert.equal(expired.turn, 0)
+  assert.equal(expired.version, 2)
+  assert.equal(expired.hand.length, 8)
+  assert.equal(expired.winner, null)
+  assert.equal(expired.lastAction, 'timeout')
+  assert.equal((await action('lux_card_lobby', [a])).room.match.version, 2)
+})
+
+test('LUX CARDS server enforces symbols and implements +2, reverse, skip, wild and victory', async () => {
+  const a = await player(),
+    b = await player()
+  const { room } = await action('lux_card_create', [a])
+  await action('lux_card_join', [b, room.code])
+  const matchId = randomUUID()
+  await action('lux_card_start', [a, room.membershipId, matchId])
+  await setLuxBoard(room.code, {
+    deck: [lc('drawA', 'crown'), lc('drawB', 'gem')],
+    discard: [lc('top', 'sun', 'number', 9)],
+    symbol: 'sun',
+    turn: 0,
+    direction: 1,
+    hands: [
+      [
+        lc('penalty', 'sun', 'plus2'),
+        lc('reverse', 'sun', 'reverse'),
+        lc('skip', 'sun', 'skip'),
+        lc('wild', null, 'wild'),
+        lc('last', 'moon'),
+      ],
+      [lc('opponent', 'crown')],
+    ],
+  })
+  await assert.rejects(
+    action('lux_card_move', [a, matchId, 0, 'last', null]),
+    /lux_card_illegal/,
+  )
+  const play = async (version, card, symbol = null) =>
+    (await action('lux_card_move', [a, matchId, version, card, symbol])).room
+      .match
+  const penalty = await play(0, 'penalty')
+  assert.equal(penalty.seats[1].count, 3)
+  assert.equal(penalty.turn, 0)
+  const reverse = await play(1, 'reverse')
+  assert.equal(reverse.direction, -1)
+  assert.equal(reverse.turn, 0)
+  assert.equal((await play(2, 'skip')).turn, 0)
+  await assert.rejects(play(3, 'wild'), /lux_card_illegal/)
+  const wild = await play(3, 'wild', 'moon')
+  assert.equal(wild.symbol, 'moon')
+  assert.equal(wild.turn, 1)
+  assert.equal(wild.hand.length, 1)
+  await action('lux_card_move', [b, matchId, 4, null, null])
+  const finished = await play(5, 'last')
+  assert.equal(finished.winner, 0)
+  assert.equal(finished.hand.length, 0)
+  assert.equal((await action('get_state', [a])).player.lux, 0)
 })

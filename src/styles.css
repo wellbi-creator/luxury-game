@@ -2953,3 +2953,38 @@ h3 {
 .card-game-card.is-ready { border-color:#d6b56d48; cursor:pointer; }
 .card-game-card.is-ready:hover { background:linear-gradient(140deg,#28241f,#171519); }
 .card-game-card:disabled { opacity:1; cursor:default; }
+
+/* LUX CARDS · four symbols, one table */
+.lux-cards-view { padding-bottom: 24px; }
+.lux-cards-view .screen-heading > .help-btn { margin-left: auto; }
+.lux-room-panel, .lux-table { display:grid; gap:12px; margin:12px 0; padding:14px; border:1px solid #d6b56d38; border-radius:18px; background:radial-gradient(ellipse at 75% 4%,#99754328,transparent 58%),linear-gradient(145deg,#211f24,#151519); box-shadow:inset 0 1px #fff1; }
+.lux-room-panel .row-title { margin:0; }
+.lux-join-form, .lux-room-code { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.lux-join-form label { grid-column:1/-1; color:#e4d8c0; font-size:12px; }
+.lux-join-form input { width:100%; min-width:0; padding:10px 8px; border:1px solid #d6b56d54; border-radius:8px; background:#100e13; color:#f4e3b6; font-size:16px; }
+.lux-room-code code { color:#f2d89a; font-size:14px; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
+.lux-seats { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.lux-seats li { min-width:0; display:grid; gap:4px; padding:8px; border-radius:9px; border:1px solid #ffffff19; background:#19161e; color:#f0e2c6; font-size:12px; }
+.lux-seats li[data-turn='true'] { border-color:#d6b56db3; box-shadow:inset 0 0 12px #d6b56d16; }
+.lux-seats b { overflow-wrap:anywhere; }
+.lux-seats small { color:#c1b6ab; font-size:10px; }
+.lux-table-center { display:flex; align-items:center; justify-content:center; gap:16px; padding:10px 5px; border:1px solid #ffffff12; border-radius:12px; background:#141118a8; }
+.lux-symbol { margin:4px 0; color:#f4dfae; font:18px Georgia,serif; }
+.lux-turn { margin:0; color:#ffe7ab; font-size:15px; font-weight:700; }
+.lux-card-hand { display:grid; grid-template-columns:repeat(auto-fill,minmax(49px,1fr)); gap:6px; }
+.lux-play-card { --symbol:#edce82; position:relative; min-width:0; width:100%; min-height:77px; display:grid; place-items:center; align-content:center; gap:2px; padding:13px 2px 6px; border:1px solid var(--symbol); border-radius:8px; color:var(--symbol); background:linear-gradient(135deg,#31292f,#191620); box-shadow:inset 0 1px #ffffff18; }
+.lux-play-card[data-symbol='moon'] { --symbol:#b9c9f5; }
+.lux-play-card[data-symbol='gem'] { --symbol:#9ce2c6; }
+.lux-play-card[data-symbol='crown'] { --symbol:#f1adc7; }
+.lux-play-card[data-symbol='wild'] { --symbol:#e1baff; }
+.lux-play-card:not(:disabled):is(:hover,:focus-visible) { background:#433643; }
+.lux-play-card:disabled { opacity:.64; cursor:default; }
+.lux-play-card.top { flex:0 0 66px; padding-inline:4px; }
+.lux-card-corner { position:absolute; top:3px; left:5px; font-size:12px; }
+.lux-card-mark { font:25px/1 Georgia,serif; }
+.lux-card-label { max-width:100%; overflow-wrap:anywhere; color:#f9eee2; font-size:8px; }
+.lux-wild { display:flex; flex-wrap:wrap; gap:6px; }
+.lux-wild p { flex:0 0 100%; margin:0; color:#efdaad; }
+.lux-card-rules { max-height:80vh; overflow-y:auto; text-align:left; }
+.lux-card-rules ul { margin:12px 0 0; padding-left:19px; color:#ddd1c2; font-size:13px; line-height:1.55; }
+.lux-card-rules li + li { margin-top:7px; }
