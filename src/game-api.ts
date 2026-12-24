@@ -156,6 +156,16 @@ export const errors: Record<string, string> = {
   durak_cannot_beat: 'Этой картой нельзя отбиться.',
   durak_cannot_transfer: 'Эту атаку нельзя перевести.',
   durak_bad_code: 'Проверь код комнаты.',
+  social_self: 'Нельзя добавить себя в друзья.',
+  social_player_not_found: 'Игрок не найден.',
+  social_blocked: 'Сначала сними блокировку между игроками.',
+  social_already_friends: 'Вы уже друзья.',
+  social_incoming_exists: 'У тебя уже есть входящая заявка от этого игрока.',
+  social_request_exists: 'Заявка уже отправлена.',
+  social_request_missing: 'Эта заявка уже недоступна.',
+  social_not_friends: 'Этого игрока нет в списке друзей.',
+  social_not_blocked: 'Этот игрок не заблокирован.',
+  social_bad_action: 'Действие недоступно.',
 }
 export const errorText = (e: unknown) =>
   errors[e instanceof ApiError ? e.code : ''] ??
