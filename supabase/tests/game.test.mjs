@@ -643,3 +643,11 @@ test('LUX CARDS foundation keeps collection storage isolated and enforces one or
   assert.equal(await scalar('select count(*)::int as value from public.lux_card_duplicates where player_id=$1', [p]), 2)
   assert.equal(await scalar('select count(*)::int as value from public.player_items where player_id=$1', [p]), 0)
 })
+
+test('LUX CARDS launch catalogue defines 112 unique identities across four series and seven rarities', async () => {
+  assert.equal(await scalar("select count(*)::int as value from public.lux_card_catalog where id <> 'fixture_card_one'"), 112)
+  const matrix = (await db.query("select series_id,rarity_id,count(*)::int as n from public.lux_card_catalog where id <> 'fixture_card_one' group by series_id,rarity_id")).rows
+  assert.equal(matrix.length, 28)
+  assert.ok(matrix.every(x => x.n === 4))
+  assert.equal(await scalar("select count(distinct title)::int as value from public.lux_card_catalog where id <> 'fixture_card_one'"),112)
+})
