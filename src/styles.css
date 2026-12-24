@@ -2990,3 +2990,43 @@ h3 {
 .lux-card-rules li + li { margin-top:7px; }
 .durak-table-cards{display:grid;gap:7px;min-height:66px;align-content:center;padding:10px;border:1px solid #d6b56d35;border-radius:12px;background:#141118a8}.durak-pair{display:flex;justify-content:center;gap:12px}.durak-face{min-width:54px;display:grid;place-items:center;padding:9px 5px;border:1px solid #c3b29a;border-radius:8px;background:linear-gradient(140deg,#eee1c8,#b9a88f);color:#2a2226;font:20px Georgia,serif}.durak-face[data-suit='hearts'],.durak-face[data-suit='diamonds']{color:#9d3e49}.durak-face.defense{transform:translateY(5px) rotate(5deg);box-shadow:0 4px 12px #0008}.durak-actions{display:flex;gap:7px}
 .durak-variant{display:grid;gap:6px;color:var(--muted);font-size:13px}.durak-variant select{width:100%;padding:10px;border-radius:10px;color:#f0d99a;background:#1c1b1f;border:1px solid #d6b56d55}.durak-view .lux-room-code code{letter-spacing:normal;overflow-wrap:anywhere}.durak-view .lux-card-hand{min-width:0}
+
+/* Card tables: shared felt, a readable hand fan, and room leave confirmation. */
+.lux-table { position:relative; overflow:hidden; gap:13px; padding:16px 12px 18px; background:radial-gradient(ellipse at 50% 45%,#205137 0,#123323 44%,#0d211a 76%),#10251c; border:1px solid #d6b56d57; box-shadow:inset 0 0 0 5px #080b0a55,inset 0 1px #fff2,0 14px 38px #0008; }
+.lux-table::before { content:''; position:absolute; inset:7px; border:1px solid #e3cb8221; border-radius:13px; pointer-events:none; }
+.lux-table > * { position:relative; z-index:1; }
+.lux-card-hand { display:flex; align-items:flex-end; justify-content:center; gap:0; width:100%; min-height:104px; overflow-x:auto; overflow-y:hidden; padding:10px 18px 13px; scrollbar-width:thin; scrollbar-color:#d6b56d66 transparent; -webkit-overflow-scrolling:touch; }
+.lux-card-hand .lux-play-card { flex:0 0 66px; width:66px; min-height:88px; margin-left:-20px; transform:rotate(var(--fan-angle,0deg)); transform-origin:50% 110%; transition:transform .18s ease,margin .18s ease,filter .18s ease; box-shadow:0 8px 14px #0008,inset 0 1px #ffffff20; }
+.lux-card-hand .lux-play-card:first-child { margin-left:0; }
+.lux-card-hand .lux-play-card:nth-child(5n + 1) { --fan-angle:-4deg; }
+.lux-card-hand .lux-play-card:nth-child(5n + 2) { --fan-angle:-2deg; }
+.lux-card-hand .lux-play-card:nth-child(5n + 4) { --fan-angle:2deg; }
+.lux-card-hand .lux-play-card:nth-child(5n) { --fan-angle:4deg; }
+.lux-card-hand .lux-play-card:hover:not(:disabled),.lux-card-hand .lux-play-card:focus-visible:not(:disabled) { z-index:5; margin-left:-8px; transform:translateY(-9px) rotate(0); filter:brightness(1.12); }
+.lux-card-hand .lux-play-card:disabled { filter:saturate(.72); }
+.durak-table-cards { display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:9px; min-height:154px; padding:14px 8px; border:1px solid #e4d09732; border-radius:15px; background:radial-gradient(ellipse at center,#082316a8,#081710bb); box-shadow:inset 0 2px 16px #0005; }
+.durak-pair { position:relative; display:flex; align-items:center; min-width:76px; min-height:102px; }
+.durak-face { width:62px; min-width:62px; height:88px; padding:8px 5px; border:1px solid #fff9e1; border-radius:9px; background:linear-gradient(145deg,#fff9ed,#d8cdb8); box-shadow:0 6px 13px #0007,inset 0 1px #fff; }
+.durak-face.defense { position:absolute; left:28px; top:12px; transform:rotate(9deg); }
+.durak-pair:nth-child(3n + 1) { transform:rotate(-4deg); }
+.durak-pair:nth-child(3n + 2) { transform:rotate(2deg); }
+.durak-pair:nth-child(3n) { transform:rotate(-1deg); }
+.durak-hand { justify-content:flex-start; }
+.bj-hand.player { margin-top:28px; }
+.bj-cards { align-items:flex-end; gap:0; min-height:96px; padding:8px 0; }
+.bj-cards .bj-card { flex:0 0 58px; width:58px; height:82px; margin-left:-12px; transform:rotate(var(--bj-angle,0deg)); transform-origin:50% 120%; }
+.bj-cards .bj-card:first-child { margin-left:0; }
+.bj-cards .bj-card:nth-child(odd) { --bj-angle:-3deg; }
+.bj-cards .bj-card:nth-child(even) { --bj-angle:3deg; }
+.bj-cards.player-cards { margin-top:auto; }
+.bj-divider { margin-top:20px; }
+.room-leave-modal { text-align:center; }
+.room-leave-modal h2 { margin:9px 0; color:#f2e7c9; font:25px Georgia,serif; }
+.room-leave-modal p { color:#c4bdb1; font-size:13px; line-height:1.55; }
+.room-leave-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:20px; }
+.room-leave-actions button { min-width:0; }
+.lux-play-card.top { isolation:isolate; overflow:visible; }
+.lux-play-card.top::before,.lux-play-card.top::after { content:''; position:absolute; z-index:-1; inset:3px -3px -3px 3px; border:1px solid #e8d6a54d; border-radius:8px; background:linear-gradient(145deg,#2a2730,#141319); box-shadow:0 5px 10px #0005; transform:rotate(7deg); }
+.lux-play-card.top::after { inset:1px -2px -2px 1px; transform:rotate(-5deg); }
+@media (max-width:380px) { .lux-table{padding-inline:9px}.lux-card-hand{justify-content:flex-start;padding-inline:14px}.lux-card-hand .lux-play-card{flex-basis:62px;width:62px;min-height:84px;margin-left:-20px}.durak-table-cards{min-height:136px}.bj-cards .bj-card{flex-basis:54px;width:54px;height:77px;margin-left:-14px} }
+@media (prefers-reduced-motion:reduce) { .lux-card-hand .lux-play-card{transition:none} }

@@ -1419,7 +1419,7 @@ function BlackjackScene({ onBack, onState }: Props) {
                 <span>ДИЛЕР</span>
                 <b>{round.dealerTotal ?? '—'}</b>
               </div>
-              <div className="bj-cards">{round.dealerCards.map(card)}</div>
+              <div className="bj-cards dealer-cards">{round.dealerCards.map(card)}</div>
             </div>
             <div className="bj-divider">
               <i />{' '}
@@ -1441,7 +1441,7 @@ function BlackjackScene({ onBack, onState }: Props) {
                 <span>ТВОЯ РУКА</span>
                 <b>{round.playerTotal}</b>
               </div>
-              <div className="bj-cards">{round.playerCards.map(card)}</div>
+              <div className="bj-cards player-cards">{round.playerCards.map(card)}</div>
             </div>
             {round.active ? (
               <div className="bj-actions">
