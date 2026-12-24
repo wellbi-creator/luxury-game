@@ -25,12 +25,12 @@ const state = {
 }
 const tasks = [
   {
-    id: 'daily-login',
+    id: 'cases-3',
     kind: 'daily',
-    title: 'Начни день',
-    description: 'Получи ежедневную награду',
-    target: 1,
-    progress: 1,
+    title: 'Открой 3 кейса',
+    description: 'Открой три кейса за игровой день',
+    target: 3,
+    progress: 3,
     rewardLux: 30,
     rewardXp: 20,
     claimed: false,
@@ -38,11 +38,50 @@ const tasks = [
     periodStart: '2026-12-24',
   },
   {
-    id: 'mini-three',
+    id: 'cases-5',
     kind: 'daily',
-    title: 'Разогрев',
-    description: 'Сыграй три мини-игры',
+    title: 'Открой 5 кейсов',
+    description: 'Открой пять кейсов за игровой день',
+    target: 5,
+    progress: 3,
+    rewardLux: 60,
+    rewardXp: 40,
+    claimed: false,
+    available: false,
+    periodStart: '2026-12-24',
+  },
+  {
+    id: 'cases-10',
+    kind: 'daily',
+    title: 'Открой 10 кейсов',
+    description: 'Открой десять кейсов за игровой день',
+    target: 10,
+    progress: 3,
+    rewardLux: 100,
+    rewardXp: 70,
+    claimed: false,
+    available: false,
+    periodStart: '2026-12-24',
+  },
+  {
+    id: 'mini-3',
+    kind: 'daily',
+    title: 'Сыграй 3 мини-игры',
+    description: 'Сыграй три мини-игры за игровой день',
     target: 3,
+    progress: 1,
+    rewardLux: 30,
+    rewardXp: 20,
+    claimed: false,
+    available: false,
+    periodStart: '2026-12-24',
+  },
+  {
+    id: 'mini-5',
+    kind: 'daily',
+    title: 'Сыграй 5 мини-игр',
+    description: 'Сыграй пять мини-игр за игровой день',
+    target: 5,
     progress: 1,
     rewardLux: 60,
     rewardXp: 40,
@@ -51,17 +90,30 @@ const tasks = [
     periodStart: '2026-12-24',
   },
   {
-    id: 'case-one',
+    id: 'mini-10',
     kind: 'daily',
-    title: 'Найди трофей',
-    description: 'Открой любой кейс',
-    target: 1,
-    progress: 0,
+    title: 'Сыграй 10 мини-игр',
+    description: 'Сыграй десять мини-игр за игровой день',
+    target: 10,
+    progress: 1,
     rewardLux: 100,
     rewardXp: 70,
     claimed: false,
     available: false,
     periodStart: '2026-12-24',
+  },
+  {
+    id: 'wheel-7',
+    kind: 'weekly',
+    title: 'Колесо 7 дней',
+    description: 'Покрути бесплатное ежедневное колесо семь дней подряд',
+    target: 7,
+    progress: 0,
+    rewardLux: 250,
+    rewardXp: 100,
+    claimed: false,
+    available: false,
+    periodStart: '2026-12-21',
   },
 ]
 test('tasks screen displays server progress and claims once', async ({
@@ -85,13 +137,13 @@ test('tasks screen displays server progress and claims once', async ({
         },
       })
     if (body.action === 'claim_task') {
-      expect(body.taskId).toBe('daily-login')
+      expect(body.taskId).toBe('cases-3')
       claimed = true
       return r.fulfill({
         json: {
           tasks: tasks.map((t) => ({
             ...t,
-            claimed: t.id === 'daily-login' ? true : t.claimed,
+            claimed: t.id === 'cases-3' ? true : t.claimed,
           })),
           state: { ...state, player: { ...state.player, lux: 110 } },
         },
@@ -104,9 +156,11 @@ test('tasks screen displays server progress and claims once', async ({
   await expect(
     page.getByRole('heading', { name: 'Твои задания' }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Начни день' })).toBeVisible()
   await expect(
-    page.locator('.task-main .eyebrow').filter({ hasText: '1/1' }),
+    page.getByRole('heading', { name: 'Открой 3 кейса' }),
+  ).toBeVisible()
+  await expect(
+    page.locator('.task-main .eyebrow').filter({ hasText: '3/3' }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Забрать', exact: true }).click()
   await expect(page.getByText('ПОЛУЧЕНО', { exact: true })).toBeVisible()

@@ -56,11 +56,11 @@ export function TaskPanel({
     <section className="tasks-view">
       <div className="tasks-heading">
         <div>
-          <span className="eyebrow">DAILY · LUXURY</span>
+          <span className="eyebrow">QUESTS · LUXURY</span>
           <h2>Твои задания</h2>
           <p>
-            Три шага на сегодня. Сервер обновляет прогресс после каждого
-            действия.
+            Дневные вехи по кейсам и мини-играм. Бесплатное колесо — семь дней.
+            Прогресс считает сервер.
           </p>
         </div>
         <span className="task-reset">
