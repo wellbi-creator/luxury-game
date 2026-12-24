@@ -82,6 +82,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
   const [fetchError, setFetchError] = useState('')
   const [copied, setCopied] = useState(false)
   const [help, setHelp] = useState(false)
+  const [leaveConfirm, setLeaveConfirm] = useState(false)
   const [wild, setWild] = useState<{
     cardId: string
     matchId: string
@@ -361,9 +362,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
           <button
             className="outline-btn"
             disabled={busy}
-            onClick={() =>
-              void query('lux_card_leave', { membershipId: room.membershipId })
-            }
+            onClick={() => setLeaveConfirm(true)}
           >
             Выйти из комнаты
           </button>
@@ -425,7 +424,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
                 : ''}
             </p>
           )}
-          <div className="lux-card-hand" aria-label="Твои карты">
+          <div className="lux-card-hand lux-card-hand-fan" aria-label="Твои карты">
             {match.hand.map((c) => (
               <button
                 className="lux-play-card"
@@ -475,6 +474,19 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
               Взять карту и передать ход
             </button>
           )}
+        </div>
+      )}
+      {leaveConfirm && room && (
+        <div className="glass-overlay" onClick={() => setLeaveConfirm(false)}>
+          <div className="glass-modal room-leave-modal" role="dialog" aria-modal="true" aria-labelledby="lux-leave-title" onClick={(e) => e.stopPropagation()}>
+            <span className="eyebrow">ПРИВАТНЫЙ СТОЛ</span>
+            <h2 id="lux-leave-title">Выйти из комнаты?</h2>
+            <p>Ты покинешь эту комнату. Если передумал, можно остаться за столом.</p>
+            <div className="room-leave-actions">
+              <button className="outline-btn" onClick={() => setLeaveConfirm(false)}>Остаться</button>
+              <button className="primary-btn" disabled={busy} onClick={() => { setLeaveConfirm(false); void query('lux_card_leave', { membershipId: room.membershipId }) }}>Выйти</button>
+            </div>
+          </div>
         </div>
       )}
       {help && (

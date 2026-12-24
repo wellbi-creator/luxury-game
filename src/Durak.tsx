@@ -52,7 +52,8 @@ export function Durak({ onBack }: { onBack: () => void }) {
     [error, setError] = useState(''),
     [help, setHelp] = useState(false),
     [variant, setVariant] = useState<Variant>('throw-in'),
-    [transferring, setTransferring] = useState(false)
+    [transferring, setTransferring] = useState(false),
+    [leaveConfirm, setLeaveConfirm] = useState(false)
   const mounted = useRef(false),
     flight = useRef<Promise<void> | null>(null),
     command = useRef(false),
@@ -315,9 +316,7 @@ export function Durak({ onBack }: { onBack: () => void }) {
           <button
             className="outline-btn"
             disabled={busy}
-            onClick={() =>
-              void call('durak_leave', { membershipId: room.membershipId })
-            }
+            onClick={() => setLeaveConfirm(true)}
           >
             Выйти из комнаты
           </button>
@@ -375,7 +374,7 @@ export function Durak({ onBack }: { onBack: () => void }) {
                     ? 'Ты вышел из игры без карт'
                     : 'Можно подкинуть карту подходящего достоинства'}
           </p>
-          <div className="durak-table-cards">
+          <div className="durak-table-cards" aria-label="Карты на столе">
             {m.table.length ? (
               m.table.map((p, i) => (
                 <div className="durak-pair" key={i}>
@@ -427,7 +426,7 @@ export function Durak({ onBack }: { onBack: () => void }) {
             </button>
           )}
           {m.loser === null ? (
-            <div className="lux-card-hand">
+            <div className="lux-card-hand durak-hand" aria-label="Твои карты">
               {m.hand.map((c) => {
                 const next = play(c)
                 return (
@@ -472,9 +471,7 @@ export function Durak({ onBack }: { onBack: () => void }) {
                 type="button"
                 className="outline-btn"
                 disabled={busy}
-                onClick={() =>
-                  void call('durak_leave', { membershipId: room.membershipId })
-                }
+                onClick={() => setLeaveConfirm(true)}
               >
                 Выйти из комнаты
               </button>
@@ -485,6 +482,19 @@ export function Durak({ onBack }: { onBack: () => void }) {
             Подкидывай по достоинству. Бей старшей той же масти или козырем,
             если карта не козырная.
           </p>
+        </div>
+      )}
+      {leaveConfirm && room && (
+        <div className="glass-overlay" onClick={() => setLeaveConfirm(false)}>
+          <div className="glass-modal room-leave-modal" role="dialog" aria-modal="true" aria-labelledby="durak-leave-title" onClick={(e) => e.stopPropagation()}>
+            <span className="eyebrow">ПРИВАТНЫЙ СТОЛ</span>
+            <h2 id="durak-leave-title">Выйти из комнаты?</h2>
+            <p>Ты покинешь эту комнату. Если передумал, можно остаться за столом.</p>
+            <div className="room-leave-actions">
+              <button className="outline-btn" onClick={() => setLeaveConfirm(false)}>Остаться</button>
+              <button className="primary-btn" disabled={busy} onClick={() => { setLeaveConfirm(false); void call('durak_leave', { membershipId: room.membershipId }) }}>Выйти</button>
+            </div>
+          </div>
         </div>
       )}
       {help && (

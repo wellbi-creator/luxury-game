@@ -117,6 +117,8 @@ test('two LUX CARDS players can use a private code, take turns, return and finis
     await a.getByRole('button', { name: 'Начать партию' }).click()
     await expect(a.locator('.lux-card-hand button')).toHaveCount(7)
     await expect(b.locator('.lux-card-hand button')).toHaveCount(7)
+    const fan = await a.locator('.lux-card-hand button').evaluateAll((cards) => cards.slice(0, 2).map((c) => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.right } }))
+    expect(fan[1].left).toBeLessThan(fan[0].right)
     await expect(
       b.getByRole('button', { name: 'Взять карту и передать ход' }),
     ).toBeDisabled()
@@ -142,6 +144,13 @@ test('two LUX CARDS players can use a private code, take turns, return and finis
     await b.locator('.lux-card-hand button').click()
     await expect(b.getByText('Ты победил!')).toBeVisible()
     await expect(a.getByText('Победитель: Гость')).toBeVisible()
+    await a.getByRole('button', { name: 'Выйти из комнаты' }).click()
+    await expect(a.getByRole('dialog')).toContainText('Выйти из комнаты?')
+    await a.getByRole('button', { name: 'Остаться' }).click()
+    await expect(a.locator('.lux-room-code code')).toHaveText(code)
+    await a.getByRole('button', { name: 'Выйти из комнаты' }).click()
+    await a.getByRole('button', { name: 'Выйти', exact: true }).click()
+    await expect(a.getByRole('button', { name: 'Создать комнату' })).toBeVisible()
   } finally {
     await Promise.all([host.close(), guest.close()])
     await db.close()
