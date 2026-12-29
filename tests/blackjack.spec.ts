@@ -73,6 +73,12 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
     },
   )
   await page.goto('/')
+  // The app opens its welcome/daily dialog on first visit. Dismiss it before
+  // using the bottom navigation, otherwise the glass overlay intercepts taps.
+  const welcome = page.getByRole('dialog')
+  if (await welcome.isVisible()) {
+    await welcome.getByRole('button', { name: '×', exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Режимы', exact: true }).click()
   await page.getByRole('button', { name: /Карты/ }).click()
   await expect(page.getByText('Blackjack', { exact: true })).toBeVisible()
