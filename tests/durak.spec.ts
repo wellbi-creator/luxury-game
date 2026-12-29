@@ -160,6 +160,10 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
       [board],
     )
     mark('seeded')
+    // The test seeds the database directly, so refresh both independent clients
+    // before interacting with the newly seeded hands.
+    await Promise.all([openCards(a), openCards(b)])
+    mark('seeded-clients-refreshed')
     await a.getByRole('button', { name: '6 ♣', exact: true }).click()
     await b.getByRole('button', { name: 'Перевести', exact: true }).click()
     await b.getByRole('button', { name: '6 ♦', exact: true }).click()
