@@ -3386,3 +3386,115 @@ button:active:not(:disabled) {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* LUXURY · Surface and motion refinement */
+:where(.mode-card, .roulette-game-card, .feature-case, .case-card, .item-tile, .inventory-card, .profile-item, .lux-room-panel, .lux-table, .glass-modal, .help-modal) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+:where(.mode-card, .roulette-game-card, .feature-case, .case-card, .item-tile, .inventory-card, .profile-item, .lux-room-panel, .lux-table) {
+  border-color: rgba(255,255,255,.115);
+  background-image: linear-gradient(145deg, rgba(255,255,255,.055), transparent 38%, rgba(255,255,255,.012));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.105), inset 0 -1px 0 rgba(255,255,255,.025), 0 16px 38px rgba(0,0,0,.26);
+  transition: transform .42s var(--ease-lux), border-color .35s ease, box-shadow .4s ease, filter .35s ease;
+}
+:where(.mode-card, .roulette-game-card, .feature-case, .case-card, .item-tile, .inventory-card, .profile-item, .lux-room-panel, .lux-table)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(116deg, rgba(255,255,255,.085), transparent 18%, transparent 72%, rgba(255,255,255,.025));
+  opacity: .8;
+}
+:where(.mode-card, .roulette-game-card, .feature-case, .case-card, .item-tile, .inventory-card, .profile-item):active {
+  transform: scale(.985);
+  border-color: rgba(226,198,133,.34);
+}
+.mode-card, .roulette-game-card {
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+.mode-art, .roulette-art, .case-art-box, .item-art-wrap {
+  filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+  transition: transform .5s var(--ease-lux), filter .5s ease;
+}
+.mode-card:active .mode-art, .roulette-game-card:active .roulette-art,
+.case-card:active .case-art-box, .item-tile:active .item-art-wrap {
+  transform: translateY(-3px) scale(1.035);
+  filter: drop-shadow(0 17px 24px rgba(0,0,0,.48));
+}
+.glass-overlay {
+  background: rgba(4,4,6,.68);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  animation: luxury-overlay-in .28s ease both;
+}
+.glass-modal, .help-modal {
+  animation: luxury-modal-in .42s var(--ease-lux) both;
+  transform-origin: 50% 80%;
+}
+@keyframes luxury-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes luxury-modal-in {
+  from { opacity: 0; transform: translate3d(0,18px,0) scale(.965); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: blur(0); }
+}
+.screen-heading .back-btn, .screen-heading .help-btn {
+  border: 1px solid rgba(255,255,255,.13);
+  background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.025));
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 7px 18px rgba(0,0,0,.2);
+}
+.screen-heading h2 {
+  letter-spacing: -.55px;
+  text-shadow: 0 2px 18px rgba(255,255,255,.055);
+}
+.choice-card, .case-price, .filter-chips button, .segmented button {
+  transition: transform .28s var(--ease-lux), border-color .28s ease, background .28s ease, box-shadow .28s ease;
+}
+.choice-card:active, .filter-chips button:active, .segmented button:active {
+  transform: scale(.96);
+}
+.primary-btn {
+  box-shadow: inset 0 1px rgba(255,255,255,.3), 0 10px 24px rgba(0,0,0,.25), 0 0 24px rgba(214,181,109,.075);
+}
+.result-banner {
+  animation: luxury-result-in .48s var(--ease-lux) both;
+}
+@keyframes luxury-result-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.lux-card-mark, .lux-card-label {
+  text-shadow: 0 1px 10px rgba(0,0,0,.35);
+}
+.lux-room-code, .lux-seats {
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+:focus-visible {
+  outline-color: rgba(240,217,154,.9);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mode-card:hover, .roulette-game-card:hover, .feature-case:hover, .case-card:hover,
+  .item-tile:hover, .inventory-card:hover, .profile-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226,198,133,.27);
+    box-shadow: inset 0 1px rgba(255,255,255,.14), 0 22px 48px rgba(0,0,0,.36);
+  }
+  .mode-card:hover .mode-art, .case-card:hover .case-art-box {
+    transform: translateY(-3px) scale(1.025);
+  }
+}
+@media (max-width: 380px) {
+  .app-shell { padding-left: 14px; padding-right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-overlay, .glass-modal, .help-modal, .result-banner { animation: none !important; }
+}
