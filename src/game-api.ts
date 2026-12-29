@@ -32,7 +32,7 @@ export type Inventory = {
   inventory: { id: number; itemId: string; rarity: Rarity; level: number }[]
   history: { itemId: string; from: Rarity; to: Rarity; at: string }[]
 }
-export type Game = 'roulette' | 'coin' | 'guess' | 'multiplier'
+export type Game = 'roulette' | 'coin' | 'multiplier'
 export type BlackjackCard = {
   rank: string
   suit: string
