@@ -181,7 +181,7 @@ function MiniScene({
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [screen, round?.active, round?.id])
-  const game = screen as Exclude<Game, 'guess'>
+  const game = screen as Game
   const gameChoices = game === 'multiplier' ? [] : choices[game]
   const growth = Math.max(0.001, round?.growth ?? 0.12)
   const elapsed = round?.active
