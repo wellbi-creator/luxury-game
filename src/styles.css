@@ -3498,3 +3498,104 @@ button:active:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .glass-overlay, .glass-modal, .help-modal, .result-banner { animation: none !important; }
 }
+
+
+/* LUXURY · Card tables and mode-section finishing pass */
+.mode-section.cards-section,
+.mode-section.roulette-section {
+  position: relative;
+  isolation: isolate;
+}
+.cards-section .section-intro,
+.roulette-section .section-intro {
+  border-color: rgba(255,255,255,.15);
+  background:
+    radial-gradient(ellipse 75% 90% at 100% 0%, rgba(214,181,109,.15), transparent 68%),
+    linear-gradient(145deg, rgba(35,34,37,.9), rgba(17,17,20,.86));
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 14px 34px rgba(0,0,0,.2);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.cards-section .card-game-card,
+.roulette-section .roulette-game-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: rgba(255,255,255,.14);
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.055), transparent 35%),
+    linear-gradient(145deg, rgba(34,33,37,.94), rgba(17,17,20,.94));
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 10px 24px rgba(0,0,0,.22);
+  transition: transform .32s var(--ease-lux), border-color .32s ease, box-shadow .32s ease;
+}
+.cards-section .card-game-card::after,
+.roulette-section .roulette-game-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(112deg, rgba(255,255,255,.09), transparent 23%, transparent 76%, rgba(255,255,255,.025));
+  opacity: .7;
+}
+.cards-section .card-game-card:active,
+.roulette-section .roulette-game-card:active {
+  transform: scale(.98);
+  border-color: rgba(226,198,133,.38);
+  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.25);
+}
+.mode-card.mode-feature {
+  border-color: rgba(214,181,109,.19);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(214,181,109,.11), transparent 58%),
+    linear-gradient(145deg, rgba(36,34,35,.94), rgba(17,17,20,.94));
+}
+.mode-card.mode-feature .mode-art {
+  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 8px 18px rgba(0,0,0,.25);
+}
+.roulette-game-card.daily-wheel {
+  border-color: rgba(214,181,109,.27);
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(214,181,109,.1), transparent 56%),
+    linear-gradient(145deg, rgba(39,34,27,.94), rgba(18,17,18,.96));
+}
+.roulette-game-card.daily-wheel .roulette-art {
+  box-shadow: inset 0 1px rgba(255,255,255,.18), 0 0 22px rgba(214,181,109,.1);
+}
+.blackjack-table .bj-hand.dealer {
+  margin-top: 18px;
+  padding: 10px 10px 2px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(0,0,0,.08));
+  box-shadow: inset 0 1px rgba(255,255,255,.055);
+}
+.blackjack-table .bj-hand.player {
+  margin-top: 24px;
+  padding: 10px 10px 2px;
+  border: 1px solid rgba(214,181,109,.14);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(214,181,109,.055), rgba(0,0,0,.08));
+  box-shadow: inset 0 1px rgba(255,255,255,.055);
+}
+.blackjack-table .dealer-cards .bj-card {
+  animation: bj-card-deal .38s var(--ease-lux) both;
+}
+.blackjack-table .dealer-cards .bj-card:nth-child(2) { animation-delay: .07s; }
+.blackjack-table .dealer-cards .bj-card:nth-child(3) { animation-delay: .14s; }
+.blackjack-table .dealer-cards .bj-card:nth-child(4) { animation-delay: .21s; }
+@keyframes bj-card-deal {
+  from { opacity: 0; transform: translate3d(0,-10px,0) rotate(var(--bj-angle,0deg)) scale(.94); }
+  to { opacity: 1; transform: translate3d(0,0,0) rotate(var(--bj-angle,0deg)) scale(1); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cards-section .card-game-card:hover,
+  .roulette-section .roulette-game-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(226,198,133,.32);
+    box-shadow: inset 0 1px rgba(255,255,255,.14), 0 16px 30px rgba(0,0,0,.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blackjack-table .dealer-cards .bj-card { animation: none !important; }
+}
