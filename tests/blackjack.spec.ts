@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test('Blackjack table starts a server round and exposes hit/stand controls', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
+  page.setDefaultTimeout(8_000)
   const state = {
     player: {
       publicId: 'LX-BJ000001',
@@ -42,6 +44,7 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
     dealerTotal: null,
     at: '2026-12-24T05:00:00Z',
   })
+  await page.route('https://telegram.org/**', (route) => route.abort())
   await page.addInitScript(() => {
     ;(window as any).Telegram = {
       WebApp: {
@@ -67,14 +70,16 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
         started = true
         response = { round: round(), state }
       } else response = { round: round(), state }
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(response),
-      })
+      await route.fulfill({ json: response })
     },
   )
   await page.goto('/')
+  // The app opens its welcome/daily dialog on first visit. Dismiss it before
+  // using the bottom navigation, otherwise the glass overlay intercepts taps.
+  const welcome = page.getByRole('dialog')
+  if (await welcome.isVisible()) {
+    await welcome.getByRole('button', { name: '×', exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Режимы', exact: true }).click()
   await page.getByRole('button', { name: /Карты/ }).click()
   await expect(page.getByText('Blackjack', { exact: true })).toBeVisible()
