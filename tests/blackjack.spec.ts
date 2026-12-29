@@ -44,6 +44,7 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
     dealerTotal: null,
     at: '2026-12-24T05:00:00Z',
   })
+  await page.route('https://telegram.org/**', (route) => route.abort())
   await page.addInitScript(() => {
     ;(window as any).Telegram = {
       WebApp: {
@@ -85,7 +86,6 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
   await expect(page.getByText('ГОТОВО · SOLO')).toBeVisible()
   await page.getByRole('button', { name: /Blackjack/ }).click()
   await expect(page.getByRole('heading', { name: 'Blackjack' })).toBeVisible()
-  console.log('BLACKJACK_DEBUG', await page.locator('.blackjack-table').innerText(), await page.evaluate(() => (window as any).Telegram?.WebApp?.initData))
   await page.getByRole('button', { name: 'Начать партию' }).click()
   await expect(page.getByText('ТВОЙ ХОД')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Взять карту' })).toBeEnabled()
