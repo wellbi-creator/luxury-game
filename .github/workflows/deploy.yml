@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx tsc
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - run: npm run build
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
