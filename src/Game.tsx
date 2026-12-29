@@ -1681,7 +1681,7 @@ export function Game({ onBack, onState }: Props) {
               className="mode-card mode-feature"
               onClick={() => void go('cards')}
             >
-              <div className="mode-art card-stack-art">♠</div>
+              <div className="mode-art card-stack-art"><Art kind="card" color="#d8c17f" /></div>
               <div className="mode-copy">
                 <span className="eyebrow">CARDS · 3 СТОЛА</span>
                 <b>Карты</b>
@@ -1693,7 +1693,7 @@ export function Game({ onBack, onState }: Props) {
               className="mode-card mode-feature"
               onClick={() => void go('rouletteHub')}
             >
-              <div className="mode-art roulette-stack-art">◉</div>
+              <div className="mode-art roulette-stack-art"><Art kind="wheel" color="#a8bde0" /></div>
               <div className="mode-copy">
                 <span className="eyebrow">ROULETTE · 2 РЕЖИМА</span>
                 <b>Рулетка</b>
@@ -1705,7 +1705,7 @@ export function Game({ onBack, onState }: Props) {
               className="mode-card mode-wheel"
               onClick={() => void go('wheel')}
             >
-              <div className="mode-art roulette-stack-art">✦</div>
+              <div className="mode-art roulette-stack-art"><Art kind="star" color="#e2c47b" /></div>
               <div className="mode-copy">
                 <span className="eyebrow">DAILY · 1 РАЗ В ДЕНЬ</span>
                 <b>Колесо удачи</b>
