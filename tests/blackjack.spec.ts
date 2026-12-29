@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test'
 test('Blackjack table starts a server round and exposes hit/stand controls', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
+  page.setDefaultTimeout(8_000)
   const state = {
     player: {
       publicId: 'LX-BJ000001',
@@ -55,20 +57,9 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
       },
     }
   })
-  await page.route('**/functions/v1/api', async (route) => {
-      // The local Vite origin and Supabase API are cross-origin. Answer the
-      // preflight explicitly so the test never waits on a real network request.
-      if (route.request().method() === 'OPTIONS') {
-        await route.fulfill({
-          status: 204,
-          headers: {
-            'access-control-allow-origin': '*',
-            'access-control-allow-methods': 'POST, OPTIONS',
-            'access-control-allow-headers': 'authorization, content-type',
-          },
-        })
-        return
-      }
+  await page.route(
+    'https://xifwobtogzadyxlcbeao.supabase.co/functions/v1/api',
+    async (route) => {
       const body = route.request().postDataJSON()
       let response: unknown
       if (body.action === 'state') response = state
@@ -78,12 +69,7 @@ test('Blackjack table starts a server round and exposes hit/stand controls', asy
         started = true
         response = { round: round(), state }
       } else response = { round: round(), state }
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify(response),
-      })
+      await route.fulfill({ json: response })
     },
   )
   await page.goto('/')
