@@ -42,7 +42,6 @@ type Screen =
   | 'wheel'
   | 'roulette'
   | 'coin'
-  | 'guess'
   | 'multiplier'
 const modes: {
   id: Screen
@@ -73,12 +72,6 @@ const modes: {
     tag: 'МИНИ-ИГРА',
   },
   {
-    id: 'guess',
-    name: 'Угадай масть',
-    desc: 'Попробуй предсказать карту',
-    kind: 'card',
-    tag: '36 КАРТ',
-  },
   {
     id: 'multiplier',
     name: 'Множитель',
@@ -113,11 +106,10 @@ const titleFor: Record<Screen, string> = {
   wheel: 'Колесо удачи',
   roulette: 'Игровая рулетка',
   coin: 'Монетка',
-  guess: 'Угадай карту',
   multiplier: 'Множитель',
 }
 const choices: Record<
-  'roulette' | 'coin' | 'guess',
+  'roulette' | 'coin',
   { id: string; name: string; art: string }[]
 > = {
   roulette: [
@@ -128,12 +120,6 @@ const choices: Record<
   coin: [
     { id: 'heads', name: 'Орёл', art: 'crown' },
     { id: 'tails', name: 'Решка', art: 'coin' },
-  ],
-  guess: [
-    { id: 'spade', name: 'Пики', art: 'shield' },
-    { id: 'heart', name: 'Червы', art: 'star' },
-    { id: 'diamond', name: 'Бубны', art: 'gem' },
-    { id: 'club', name: 'Трефы', art: 'case' },
   ],
 }
 const format = (n: number) => n.toLocaleString('ru-RU')
@@ -300,11 +286,6 @@ function MiniScene({
       'Сторона определяется сервером независимо от анимации.',
       'Раунд награждает XP при доступном дневном лимите; LUX за обычные раунды не начисляются.',
     ],
-    guess: [
-      'Предскажи масть карты до открытия.',
-      'В колоде 36 карт — по 9 каждой масти.',
-      'Результат приходит с сервера; XP начисляется в пределах дневного лимита.',
-    ],
     multiplier: [
       'Запусти раунд и наблюдай за ростом множителя.',
       'Нажми «Зафиксировать», чтобы остановиться.',
@@ -401,11 +382,7 @@ function MiniScene({
             >
               <Art
                 kind={
-                  screen === 'coin'
-                    ? 'coin'
-                    : screen === 'guess'
-                      ? 'card'
-                      : 'wheel'
+                  screen === 'coin' ? 'coin' : 'wheel'
                 }
                 color={round?.win ? '#d6b56d' : '#83a9e3'}
               />
@@ -419,9 +396,7 @@ function MiniScene({
                         : 'Решка'
                       : screen === 'roulette'
                         ? `${round.result === '0' ? '00' : String(Number(round.result)).padStart(2, '0')} · ${round.result === '0' ? 'Золото' : Number(round.result) % 2 ? 'Рубин' : 'Оникс'}`
-                        : (['Пики', 'Червы', 'Бубны', 'Трефы'][
-                            Math.floor(Number(round.result) / 9)
-                          ] ?? 'Карта')}
+                        : String(round.result)}
                   </b>
                   <em>{round.win ? 'ПОПАЛ В ЦЕЛЬ' : 'В ЭТОТ РАЗ МИМО'}</em>
                 </div>
@@ -451,7 +426,7 @@ function MiniScene({
               <i /> LIVE
             </span>
           </div>
-          <div className={'choice-grid ' + (game === 'guess' ? 'four' : '')}>
+          <div className="choice-grid">
             {gameChoices.map((c) => (
               <button
                 key={c.id}
@@ -1653,7 +1628,7 @@ export function Game({ onBack, onState }: Props) {
   const go = async (s: Screen) => {
     const seq = ++loadSeq.current
     setLoadError('')
-    if (['roulette', 'coin', 'guess', 'multiplier'].includes(s)) {
+    if (['roulette', 'coin', 'multiplier'].includes(s)) {
       setMini(null)
       setScreen(s)
       try {
