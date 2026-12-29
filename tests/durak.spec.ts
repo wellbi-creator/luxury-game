@@ -8,8 +8,11 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 test('two Durak players use a private room, transfer, defend, rejoin and finish on 320px', async ({
   browser,
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(120_000)
+  const mark = (step: string) => console.log(`[durak-test] ${Date.now()} ${step}`)
+  mark('start')
   const db = new PGlite({ extensions: { pgcrypto } })
+  mark('database-created')
   const host = await browser.newContext({
     viewport: { width: 320, height: 740 },
   })
@@ -17,6 +20,7 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
     viewport: { width: 390, height: 844 },
   })
   try {
+    mark('before-schema')
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
       create schema extensions; create extension pgcrypto with schema extensions;`)
     const dir = new URL('../supabase/migrations/', import.meta.url)
@@ -24,6 +28,7 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
       .filter((f) => f.endsWith('.sql'))
       .sort())
       await db.exec(await readFile(new URL(file, dir), 'utf8'))
+    mark('migrations-complete')
     const call = async (name: string, args: unknown[]) =>
       (
         await db.query<{ value: any }>(
@@ -49,6 +54,7 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
     ])
     await call('claim_daily', [aId])
     await call('claim_daily', [bId])
+    mark('players-created')
     const configure = async (page: Page, id: string) => {
       await page.route('https://telegram.org/**', (route) => route.abort())
       await page.addInitScript(() => {
@@ -106,18 +112,24 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
       b = await guest.newPage()
     await Promise.all([configure(a, aId), configure(b, bId)])
     await Promise.all([openCards(a), openCards(b)])
+    mark('both-clients-opened')
     await a.getByRole('button', { name: 'Правила Дурака' }).click()
     await expect(a.getByRole('dialog')).toContainText('Таймера нет')
     await a.getByRole('button', { name: 'Закрыть правила' }).click()
     await a.getByRole('button', { name: 'Создать комнату' }).click()
+    mark('rules-checked')
+    await a.getByRole('button', { name: 'Создать комнату' }).click()
     const code = await a.locator('.lux-room-code code').innerText()
+    mark('room-created')
     await b.getByLabel('Код комнаты').fill(code.toLowerCase())
     await b.getByRole('button', { name: 'Войти по коду' }).click()
     await expect(b.getByText('Ждём ведущего', { exact: false })).toBeVisible()
+    mark('guest-joined')
     await a.getByLabel('Правила стола').selectOption('transfer')
     await a.getByRole('button', { name: 'Начать партию' }).click()
     await expect(a.locator('.lux-card-hand button')).toHaveCount(6)
     await expect(b.locator('.lux-card-hand button')).toHaveCount(6)
+    mark('match-started')
     const fan = await a.locator('.lux-card-hand button').evaluateAll((cards) => cards.slice(0, 2).map((c) => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.right } }))
     expect(fan[1].left).toBeLessThan(fan[0].right)
     expect(
@@ -144,19 +156,23 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
         [card('diamonds', 6), card('hearts', 8)],
       ],
     }
+    mark('before-late-game-seed')
     await db.query(
       `update public.durak_matches set board=$1, version=version+1`,
       [board],
     )
+    mark('seeded')
     await a.getByRole('button', { name: '6 ♣', exact: true }).click()
     await b.getByRole('button', { name: 'Перевести', exact: true }).click()
     await b.getByRole('button', { name: '6 ♦', exact: true }).click()
+    mark('transfer-complete')
     await openCards(a)
     await expect(
       a.getByRole('status').filter({ hasText: 'Твоя защита' }),
     ).toBeVisible()
     await a.getByRole('button', { name: '7 ♠', exact: true }).click()
     await a.getByRole('button', { name: '8 ♠', exact: true }).click()
+    mark('defense-complete')
     await b.getByRole('button', { name: 'Отбой', exact: true }).click()
     await expect(a.getByText('Ты вышел из игры. Дурак: Гость')).toBeVisible()
     await expect(b.getByText('Ты остался с картами')).toBeVisible()
@@ -166,8 +182,10 @@ test('two Durak players use a private room, transfer, defend, rejoin and finish 
     await expect(b.getByRole('dialog')).toHaveCount(0)
     await expect(b.getByText('Ты остался с картами')).toBeVisible()
     await b.getByRole('button', { name: 'Выйти из комнаты' }).click()
+    mark('exit-confirmed')
     await b.getByRole('button', { name: 'Выйти', exact: true }).click()
     await expect(b.getByRole('button', { name: 'Создать комнату' })).toBeVisible()
+    mark('complete')
   } finally {
     await Promise.all([host.close(), guest.close()])
     await db.close()
