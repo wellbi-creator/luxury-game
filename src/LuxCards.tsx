@@ -239,12 +239,12 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · PRIVATE CLUB</span>
-          <h2>LUX CARDS</h2>
+          <span className="eyebrow">NEXORA · PRIVATE CLUB</span>
+          <h2>NEXORA CARDS</h2>
         </div>
         <button
           className="back-btn help-btn"
-          aria-label="Правила LUX CARDS"
+          aria-label="Правила NEXORA CARDS"
           onClick={() => setHelp(true)}
         >
           ?
@@ -269,7 +269,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
             <em>Один победитель.</em>
           </h3>
           <p>
-            Чтобы создать комнату или войти по коду, открой LUXURY в Telegram.
+            Чтобы создать комнату или войти по коду, открой NEXORA в Telegram.
           </p>
         </div>
       )}
@@ -495,7 +495,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
             className="glass-modal lux-card-rules"
             role="dialog"
             aria-modal="true"
-            aria-label="Правила LUX CARDS"
+            aria-label="Правила NEXORA CARDS"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -505,7 +505,7 @@ export function LuxCards({ onBack }: { onBack: () => void }) {
             >
               ×
             </button>
-            <h2>Правила LUX CARDS</h2>
+            <h2>Правила NEXORA CARDS</h2>
             <ul>
               <li>
                 Играют 2–4 человека. В начале у каждого 7 карт. Побеждает тот,
