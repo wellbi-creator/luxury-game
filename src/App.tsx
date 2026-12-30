@@ -46,7 +46,7 @@ export function TaskPanel({
             <em>двигают игру.</em>
           </h2>
           <p>
-            Открой LUXURY из Telegram — прогресс считается только по
+            Открой NEXORA из Telegram — прогресс считается только по
             подтверждённым сервером действиям.
           </p>
           <button className="outline-btn" disabled>
@@ -59,7 +59,7 @@ export function TaskPanel({
     <section className="tasks-view">
       <div className="tasks-heading">
         <div>
-          <span className="eyebrow">QUESTS · LUXURY</span>
+          <span className="eyebrow">QUESTS · NEXORA</span>
           <h2>Твои задания</h2>
           <p>
             Дневные вехи по кейсам и мини-играм. Бесплатное колесо — семь дней.
@@ -224,8 +224,8 @@ export function App() {
   useEffect(() => {
     tg?.ready()
     tg?.expand()
-    tg?.setHeaderColor?.('#101012')
-    tg?.setBackgroundColor?.('#0b0b0d')
+    tg?.setHeaderColor?.('#07100b')
+    tg?.setBackgroundColor?.('#050907')
     void run('state')
     const onVisible = () => {
       if (!document.hidden) void run('state')
@@ -296,7 +296,7 @@ export function App() {
     return (
       <main className="splash">
         <div className="splash-logo">L</div>
-        <h1 className="logo">LUXURY</h1>
+        <h1 className="logo">NEXORA</h1>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -374,7 +374,7 @@ export function App() {
                     <span className="eyebrow">ТВОЯ ИГРА · ТВОИ ПРАВИЛА</span>
                     <h1>
                       Добро пожаловать
-                      <br />в <em>LUXURY</em>
+                      <br />в <em>NEXORA</em>
                     </h1>
                     <p>Место, где коллекция становится историей.</p>
                     <button className="hero-cta" onClick={() => go('modes')}>
@@ -390,7 +390,7 @@ export function App() {
                     <span className="hero-orbit" />
                   </div>
                   <div className="hero-bottom">
-                    <span>EST. LUXURY CLUB</span>
+                    <span>EST. NEXORA CLUB</span>
                     <span>NO. {player.publicId.replace('LX-', '')}</span>
                   </div>
                 </section>
@@ -526,7 +526,7 @@ export function App() {
                   )}
                 </section>
                 <div className="home-signature">
-                  <span>LUXURY</span>
+                  <span>NEXORA</span>
                   <i>BUILT FOR PLAYERS</i>
                   <span>2026</span>
                 </div>
@@ -575,7 +575,7 @@ export function App() {
                   <h1>{player.firstName}</h1>
                   {player.username && <p>@{player.username}</p>}
                   <div className="profile-idline">
-                    <span>LUXURY ID</span>
+                    <span>NEXORA ID</span>
                     <b>{player.publicId}</b>
                   </div>
                   <div className="profile-watermark">L</div>
@@ -595,7 +595,7 @@ export function App() {
                   </div>
                 </div>
                 <div className="profile-sections-head">
-                  <span className="eyebrow">ПРОФИЛЬ LUXURY</span>
+                  <span className="eyebrow">ПРОФИЛЬ NEXORA</span>
                   <div className="profile-segments">
                     <button
                       className={profileSection === 'history' ? 'active' : ''}

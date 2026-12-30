@@ -61,7 +61,7 @@ export function FriendsPanel() {
     e.preventDefault();
     const value = query.trim().replace(/^@/, "");
     if (value.length < 2) {
-      setError("Введи минимум два знака: LUXURY ID или username.");
+      setError("Введи минимум два знака: NEXORA ID или username.");
       return;
     }
     setBusy("search");
@@ -128,7 +128,7 @@ export function FriendsPanel() {
   if (isDemo)
     return (
       <div className="friends-empty">
-        <span className="eyebrow">LUXURY · FRIENDS</span>
+        <span className="eyebrow">NEXORA · FRIENDS</span>
         <h2>Играй вместе.</h2>
         <p>
           Открой приложение в Telegram, чтобы искать игроков и управлять
@@ -150,7 +150,7 @@ export function FriendsPanel() {
             id="friends-query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ник или LUXURY ID"
+            placeholder="Ник или NEXORA ID"
             maxLength={48}
             autoComplete="off"
           />
@@ -307,7 +307,7 @@ export function FriendsPanel() {
             />
           ))
         ) : (
-          <p className="muted">Добавь игроков по LUXURY ID или username.</p>
+          <p className="muted">Добавь игроков по NEXORA ID или username.</p>
         )}
       </section>
       {!!data?.blocked.length && (
@@ -354,7 +354,7 @@ export function FriendsPanel() {
             >
               ×
             </button>
-            <span className="eyebrow">LUXURY · PLAYER PROFILE</span>
+            <span className="eyebrow">NEXORA · PLAYER PROFILE</span>
             {profileLoading ? (
               <div className="profile-collection-loading">
                 <div className="loader" />
@@ -378,12 +378,12 @@ export function FriendsPanel() {
                     <span>
                       {publicProfile.username
                         ? `@${publicProfile.username}`
-                        : "Игрок LUXURY"}
+                        : "Игрок NEXORA"}
                     </span>
                   </div>
                 </div>
                 <div className="public-profile-id">
-                  <span>LUXURY ID</span>
+                  <span>NEXORA ID</span>
                   <b>{publicProfile.publicId}</b>
                 </div>
                 <div className="public-profile-stats">
@@ -401,7 +401,7 @@ export function FriendsPanel() {
                   </div>
                 </div>
                 <small className="public-profile-date">
-                  В LUXURY с{" "}
+                  В NEXORA с{" "}
                   {new Date(publicProfile.createdAt).toLocaleDateString(
                     "ru-RU",
                   )}
