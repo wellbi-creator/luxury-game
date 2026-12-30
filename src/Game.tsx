@@ -97,7 +97,7 @@ const titleFor: Record<Screen, string> = {
   hub: 'Режимы',
   cards: 'Карты',
   blackjack: 'Blackjack',
-  luxCards: 'LUX CARDS',
+  luxCards: 'NEXORA CARDS',
   durak: 'Дурак',
   rouletteHub: 'Рулетка',
   cases: 'Кейсы',
@@ -299,7 +299,7 @@ function MiniScene({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · GAME MODE</span>
+          <span className="eyebrow">NEXORA · GAME MODE</span>
           <h2>{titleFor[screen]}</h2>
         </div>
         <button
@@ -495,7 +495,7 @@ function MiniScene({
             <button className="modal-close" onClick={() => setHelp(false)}>
               ×
             </button>
-            <span className="eyebrow">ПРАВИЛА · LUXURY</span>
+            <span className="eyebrow">ПРАВИЛА · NEXORA</span>
             <h2>Как играть</h2>
             {rules[screen]?.map((s, i) => (
               <div className="rule-row" key={i}>
@@ -630,7 +630,7 @@ function CaseDetail({
         </button>
         {reel ? (
           <>
-            <span className="eyebrow">LUXURY · РАСПАКОВКА</span>
+            <span className="eyebrow">NEXORA · РАСПАКОВКА</span>
             <h2>{c.name}</h2>
             <CaseReel items={reel.items} onFinish={reveal} />
             <p className="muted" role="status">
@@ -671,7 +671,7 @@ function CaseDetail({
         ) : (
           <>
             <span className="eyebrow">
-              {c.set === 'winter' ? 'WINTER EDITION' : 'LUXURY · COLLECTION'}
+              {c.set === 'winter' ? 'WINTER EDITION' : 'NEXORA · COLLECTION'}
             </span>
             <div className="case-detail-art">
               <Art
@@ -773,7 +773,7 @@ function CaseScreen({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · COLLECTION</span>
+          <span className="eyebrow">NEXORA · COLLECTION</span>
           <h2>{tab === 'cases' ? 'Кейсы' : 'Инвентарь'}</h2>
         </div>
         <div className="header-count">
@@ -1017,7 +1017,7 @@ function InventoryScreen({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · COLLECTION</span>
+          <span className="eyebrow">NEXORA · COLLECTION</span>
           <h2>Инвентарь</h2>
         </div>
         <div className="header-count">
@@ -1183,7 +1183,7 @@ function WheelScreen({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">DAILY · LUXURY</span>
+          <span className="eyebrow">DAILY · NEXORA</span>
           <h2>Колесо удачи</h2>
         </div>
         <span className="daily-label">ОДИН РАЗ В ДЕНЬ</span>
@@ -1353,7 +1353,7 @@ function BlackjackScene({ onBack, onState }: Props) {
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · TABLE 21</span>
+          <span className="eyebrow">NEXORA · TABLE 21</span>
           <h2>Blackjack</h2>
         </div>
         <span className="online-pill">
@@ -1490,8 +1490,8 @@ function CardsHub({
     },
     {
       icon: '✦',
-      name: 'LUX CARDS',
-      desc: 'Собственная игра на сброс карт в стиле LUXURY.',
+      name: 'NEXORA CARDS',
+      desc: 'Собственная игра на сброс карт в стиле NEXORA.',
       tag: 'ПРИВАТНЫЕ ПАРТИИ · 2–4',
       tone: 'violet',
     },
@@ -1503,7 +1503,7 @@ function CardsHub({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · CARDS</span>
+          <span className="eyebrow">NEXORA · CARDS</span>
           <h2>Карты</h2>
         </div>
         <span className="online-pill">
@@ -1518,7 +1518,7 @@ function CardsHub({
           <em>Один стиль.</em>
         </h3>
         <p>
-          Сыграй против дилера, собери друзей за приватными столами LUX CARDS
+          Сыграй против дилера, собери друзей за приватными столами NEXORA CARDS
           или сыграй в Дурака.
         </p>
       </div>
@@ -1532,7 +1532,7 @@ function CardsHub({
                 ? onBlackjack
                 : c.name === 'Дурак'
                   ? onDurak
-                  : c.name === 'LUX CARDS'
+                  : c.name === 'NEXORA CARDS'
                     ? onLuxCards
                     : undefined
             }
@@ -1571,7 +1571,7 @@ function RouletteHub({
           <Icon name="back" />
         </button>
         <div>
-          <span className="eyebrow">LUXURY · ROULETTE</span>
+          <span className="eyebrow">NEXORA · ROULETTE</span>
           <h2>Рулетка</h2>
         </div>
         <span className="online-pill">
@@ -1651,7 +1651,7 @@ export function Game({ onBack, onState }: Props) {
               <Icon name="back" />
             </button>
             <div>
-              <span className="eyebrow">LUXURY · ARCADE</span>
+              <span className="eyebrow">NEXORA · ARCADE</span>
               <h2>Игровой зал</h2>
             </div>
             <span className="online-pill">
@@ -1685,7 +1685,7 @@ export function Game({ onBack, onState }: Props) {
               <div className="mode-copy">
                 <span className="eyebrow">CARDS · 3 СТОЛА</span>
                 <b>Карты</b>
-                <span>Дурак · Blackjack · LUX CARDS</span>
+                <span>Дурак · Blackjack · NEXORA CARDS</span>
               </div>
               <span className="mode-go">↗</span>
             </button>
